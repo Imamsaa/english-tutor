@@ -5,7 +5,7 @@ info:
   description: >-
     API lokal untuk program belajar bahasa Inggris 90 hari, AI tutor teks,
     transkripsi latihan, penilaian writing, dan token singkat untuk percakapan
-    suara realtime opsional. OpenRouter adalah provider default; semua provider
+    suara realtime opsional. OpenRouter dan Groq dapat digunakan dengan fallback otomatis; semua provider
     API key hanya berada di server dan tidak boleh dikirim ke browser.
 servers:
   - url: http://127.0.0.1:8787/api
@@ -31,7 +31,11 @@ paths:
                   version: { type: string }
                   aiConfigured: { type: boolean }
                   model: { type: string }
-                  provider: { type: string, enum: [openrouter, openai] }
+                  provider: { type: string, enum: [openrouter, groq, openai] }
+                  providers:
+                    type: array
+                    items: { type: string, enum: [openrouter, groq, openai] }
+                  providerMode: { type: string, enum: [auto, openrouter, groq, openai] }
                   voiceMode: { type: string, enum: [turn-based, realtime] }
                   requiresPassword: { type: boolean }
                   voiceConfigured: { type: boolean }
