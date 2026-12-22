@@ -17,6 +17,21 @@ type StudyLog = { day: number; completed: boolean; minutes: number; updatedAt: s
 type VocabItem = { id: string; term: string; meaning: string; example: string; note: string; interval: number; repetitions: number; ease: number; dueAt: string; lastReviewed: string | null; createdAt: string };
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; createdAt: string };
 type ChatSession = { id: string; title: string; mode: string; scenario: string; messages: ChatMessage[]; createdAt: string; updatedAt: string };
+type SpeechRecognitionResultLike = { isFinal: boolean; 0: { transcript: string } };
+type SpeechRecognitionEventLike = { resultIndex: number; results: ArrayLike<SpeechRecognitionResultLike> };
+type SpeechRecognitionLike = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+};
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 type Bootstrap = { profile: Profile; studyLogs: StudyLog[]; vocabDue: number; vocabCount: number; completedDays: number; totalMinutes: number; sessions: Array<{ id: string; title: string; mode: string; updatedAt: string; messageCount: number }>; writingCount: number };
 
 const navItems: Array<{ id: Page; label: string; icon: typeof LayoutDashboard; group: string }> = [
@@ -308,6 +323,7 @@ function ConversationPage({ sessions, profile, health, onSessionsChange, onCreat
   const [showHistory, setShowHistory] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const speechRecognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
   const livePeerRef = useRef<RTCPeerConnection | null>(null);
@@ -350,8 +366,61 @@ function ConversationPage({ sessions, profile, health, onSessionsChange, onCreat
   }
 
   async function toggleRecording() {
-    if (recording) { recorderRef.current?.stop(); setRecording(false); return; }
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { onToast('Browser ini tidak mendukung perekaman audio. Coba Chrome atau Edge terbaru.'); return; }
+    if (recording) {
+      if (speechRecognitionRef.current) speechRecognitionRef.current.stop();
+      else recorderRef.current?.stop();
+      setRecording(false);
+      return;
+    }
+
+    // Prefer browser-native speech recognition so a speaking turn costs only
+    // one AI chat request. Chrome/Edge may use an online recognition service.
+    const speechWindow = window as Window & {
+      SpeechRecognition?: SpeechRecognitionConstructor;
+      webkitSpeechRecognition?: SpeechRecognitionConstructor;
+    };
+    const SpeechRecognitionAPI = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+    if (SpeechRecognitionAPI) {
+      try {
+        const recognition = new SpeechRecognitionAPI();
+        recognition.lang = 'en-US';
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+        recognition.onresult = (event) => {
+          let transcript = '';
+          for (let index = event.resultIndex; index < event.results.length; index += 1) {
+            const result = event.results[index];
+            if (result?.isFinal) transcript += result[0]?.transcript || '';
+          }
+          const cleaned = transcript.trim();
+          if (cleaned) setMessage((current) => current ? `${current} ${cleaned}` : cleaned);
+        };
+        recognition.onerror = (event) => {
+          if (event.error !== 'no-speech' && event.error !== 'aborted') {
+            onToast(`Browser speech recognition: ${event.error}. You can try recording again.`);
+          }
+        };
+        recognition.onend = () => {
+          speechRecognitionRef.current = null;
+          setRecording(false);
+        };
+        speechRecognitionRef.current = recognition;
+        recognition.start();
+        setRecording(true);
+        return;
+      } catch (error) {
+        speechRecognitionRef.current = null;
+        onToast('Browser speech recognition could not start. Trying audio upload instead.');
+      }
+    }
+
+    // Fallback for browsers without SpeechRecognition: use the OpenRouter
+    // free transcription endpoint configured on the server.
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      onToast('This browser does not support speech recognition or audio recording. Try Chrome or Edge.');
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
@@ -361,6 +430,7 @@ function ConversationPage({ sessions, profile, health, onSessionsChange, onCreat
       recorder.ondataavailable = (event) => { if (event.data.size > 0) chunksRef.current.push(event.data); };
       recorder.onstop = async () => {
         stream.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
         setTranscribing(true);
         try {
           const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
@@ -381,6 +451,8 @@ function ConversationPage({ sessions, profile, health, onSessionsChange, onCreat
     liveChannelRef.current?.close();
     livePeerRef.current?.close();
     liveStreamRef.current?.getTracks().forEach((track) => track.stop());
+    if (speechRecognitionRef.current) speechRecognitionRef.current.abort();
+    speechRecognitionRef.current = null;
     if (recorderRef.current && recorderRef.current.state !== 'inactive') recorderRef.current.stop();
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
@@ -498,7 +570,7 @@ function ConversationPage({ sessions, profile, health, onSessionsChange, onCreat
     <div className={`conversation-layout ${showHistory ? '' : 'history-hidden'}`}>
       {showHistory && <aside className="conversation-history panel"><div className="history-heading"><strong>Conversations</strong><button className="icon-button" onClick={() => setShowHistory(false)} title="Hide history"><ArrowLeft size={15}/></button></div><button className="new-chat-row" onClick={() => setShowScenario(true)}><Plus size={15}/> Start new practice</button><div className="history-list">{sessions.map((item) => <div className={`history-item ${activeSessionId === item.id ? 'active' : ''}`} key={item.id}><button onClick={() => setActiveSessionId(item.id)}><span className="history-mode-icon"><MessageCircle size={15}/></span><span><strong>{item.title}</strong><small>{modeOptions.find((mode) => mode.id === item.mode)?.label || 'Conversation'}</small></span></button><button className="history-delete" title="Delete conversation" onClick={() => deleteSession(item.id)}><Trash2 size={13}/></button></div>)}</div><div className="history-note"><Sparkles size={14}/> Your chat history is stored locally on this server.</div></aside>}
       <section className="conversation-main panel"><div className="conversation-top"><div className="conversation-top-left">{!showHistory && <button className="icon-button" onClick={() => setShowHistory(true)}><Menu size={17}/></button>}<div className="tutor-avatar"><Sparkles size={20}/><i/></div><div><strong>English AI Coach</strong><span><i/> Always ready to practice</span></div></div>{activeSession && <div className="conversation-top-actions"><div className="conversation-mode"><span>{modeLabel}</span><ChevronDown size={13}/></div><button className={`btn ${liveState === 'connected' ? 'danger-soft' : 'primary'} live-voice-button`} onClick={() => liveState === 'connected' || liveState === 'connecting' ? stopLiveVoice() : void startLiveVoice()}>{liveState === 'connected' || liveState === 'connecting' ? <PhoneOff size={14}/> : <AudioLines size={14}/>} {health?.provider === 'openai' ? (liveState === 'connected' ? 'End live' : liveState === 'connecting' ? 'Connecting…' : 'Realtime voice') : 'Voice practice'}</button></div>}</div>
-        {!activeSession ? <div className="conversation-welcome"><div className="welcome-art"><MessageCircle size={34}/><Sparkles size={19}/></div><div className="eyebrow">YOUR PERSONAL ENGLISH PARTNER</div><h2>Let's make English<br/>part of your day.</h2><p>Choose a scenario and start with one simple sentence. I'll help you along the way.</p><button className="btn primary" onClick={() => setShowScenario(true)}>Choose a practice scenario <ArrowRight size={15}/></button><div className="suggestion-chips">{['How was your day?','Tell me about your work','Practice a job interview'].map((text) => <button key={text} onClick={() => { setScenario(text); setShowScenario(true); }}>{text}</button>)}</div></div> : <><div className="chat-messages">{activeSession.messages.length === 0 && <div className="coach-greeting"><div className="coach-greeting-icon"><Sparkles size={17}/></div><div><strong>Hi! I'm your English coach.</strong><p>{activeSession.mode === 'free' ? 'Let’s start with a simple conversation. Tell me how your day is going.' : `Today we will practice: ${modeLabel}. I'll ask one question at a time. Ready?`}</p></div></div>}{activeSession.messages.map((item) => <div className={`message-row ${item.role}`} key={item.id}><div className={`message-avatar ${item.role}`}>{item.role === 'assistant' ? <Sparkles size={14}/> : (profile?.name || 'Y').slice(0, 1).toUpperCase()}</div><div className="message-content"><div className="message-meta"><strong>{item.role === 'assistant' ? 'English Coach' : 'You'}</strong><span>{new Intl.DateTimeFormat('en', { hour: '2-digit', minute: '2-digit' }).format(new Date(item.createdAt))}</span>{item.role === 'assistant' && <button type="button" className="text-button" title="Read this reply aloud" onClick={() => speakText(item.content)}><Volume2 size={13}/> Listen</button>}</div><div className="message-bubble">{item.content}</div></div></div>)}{sending && <div className="message-row assistant"><div className="message-avatar assistant"><Sparkles size={14}/></div><div className="typing-bubble"><i/><i/><i/></div></div>}<div ref={messagesEndRef}/></div><div className="chat-composer"><div className="composer-hint"><span><Keyboard size={12}/> Press Enter to send · Shift + Enter for a new line</span><button type="button" className="text-button" onClick={() => { setSpeakReplies((value) => !value); if (speakReplies && 'speechSynthesis' in window) window.speechSynthesis.cancel(); }}><Volume2 size={12}/> Read replies: {speakReplies ? 'on' : 'off'}</button></div><form onSubmit={(event) => { event.preventDefault(); void sendMessage(); }}><button type="button" className={`icon-button mic-button ${recording ? 'recording' : ''}`} disabled={transcribing || sending} title={recording ? 'Stop recording' : 'Record your voice'} onClick={toggleRecording}>{transcribing ? <LoaderCircle className="spin" size={18}/> : recording ? <Square size={16}/> : <Mic size={18}/>}</button><textarea rows={1} value={message} onChange={(event) => setMessage(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder={transcribing ? 'Transcribing your voice…' : 'Type in English… or use the microphone'} disabled={transcribing}/><button type="submit" className="send-button" disabled={!message.trim() || sending || transcribing}><Send size={17}/></button></form><div className="composer-foot"><span>{recording ? <><span className="recording-dot"/> Recording… click the mic to stop</> : 'Voice input uses your microphone and AI transcription.'}</span><span>AI can make mistakes. Use corrections as learning guidance.</span></div></div></>}
+        {!activeSession ? <div className="conversation-welcome"><div className="welcome-art"><MessageCircle size={34}/><Sparkles size={19}/></div><div className="eyebrow">YOUR PERSONAL ENGLISH PARTNER</div><h2>Let's make English<br/>part of your day.</h2><p>Choose a scenario and start with one simple sentence. I'll help you along the way.</p><button className="btn primary" onClick={() => setShowScenario(true)}>Choose a practice scenario <ArrowRight size={15}/></button><div className="suggestion-chips">{['How was your day?','Tell me about your work','Practice a job interview'].map((text) => <button key={text} onClick={() => { setScenario(text); setShowScenario(true); }}>{text}</button>)}</div></div> : <><div className="chat-messages">{activeSession.messages.length === 0 && <div className="coach-greeting"><div className="coach-greeting-icon"><Sparkles size={17}/></div><div><strong>Hi! I'm your English coach.</strong><p>{activeSession.mode === 'free' ? 'Let’s start with a simple conversation. Tell me how your day is going.' : `Today we will practice: ${modeLabel}. I'll ask one question at a time. Ready?`}</p></div></div>}{activeSession.messages.map((item) => <div className={`message-row ${item.role}`} key={item.id}><div className={`message-avatar ${item.role}`}>{item.role === 'assistant' ? <Sparkles size={14}/> : (profile?.name || 'Y').slice(0, 1).toUpperCase()}</div><div className="message-content"><div className="message-meta"><strong>{item.role === 'assistant' ? 'English Coach' : 'You'}</strong><span>{new Intl.DateTimeFormat('en', { hour: '2-digit', minute: '2-digit' }).format(new Date(item.createdAt))}</span>{item.role === 'assistant' && <button type="button" className="text-button" title="Read this reply aloud" onClick={() => speakText(item.content)}><Volume2 size={13}/> Listen</button>}</div><div className="message-bubble">{item.content}</div></div></div>)}{sending && <div className="message-row assistant"><div className="message-avatar assistant"><Sparkles size={14}/></div><div className="typing-bubble"><i/><i/><i/></div></div>}<div ref={messagesEndRef}/></div><div className="chat-composer"><div className="composer-hint"><span><Keyboard size={12}/> Press Enter to send · Shift + Enter for a new line</span><button type="button" className="text-button" onClick={() => { setSpeakReplies((value) => !value); if (speakReplies && 'speechSynthesis' in window) window.speechSynthesis.cancel(); }}><Volume2 size={12}/> Read replies: {speakReplies ? 'on' : 'off'}</button></div><form onSubmit={(event) => { event.preventDefault(); void sendMessage(); }}><button type="button" className={`icon-button mic-button ${recording ? 'recording' : ''}`} disabled={transcribing || sending} title={recording ? 'Stop recording' : 'Record your voice'} onClick={toggleRecording}>{transcribing ? <LoaderCircle className="spin" size={18}/> : recording ? <Square size={16}/> : <Mic size={18}/>}</button><textarea rows={1} value={message} onChange={(event) => setMessage(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder={transcribing ? 'Transcribing your voice…' : 'Type in English… or use the microphone'} disabled={transcribing}/><button type="submit" className="send-button" disabled={!message.trim() || sending || transcribing}><Send size={17}/></button></form><div className="composer-foot"><span>{recording ? <><span className="recording-dot"/> Recording… click the mic to stop</> : 'Uses browser speech recognition when available; otherwise falls back to OpenRouter transcription.'}</span><span>AI can make mistakes. Use corrections as learning guidance.</span></div></div></>}
       </section>
     </div>
     {showLiveVoice && <Modal title={health?.provider === 'openai' ? 'Realtime voice conversation' : 'Free voice practice'} subtitle={health?.provider === 'openai' ? 'Full-duplex AI voice using your OpenAI API connection.' : 'Speak one turn at a time. Transcription uses OpenRouter; the browser reads the tutor reply aloud for free.'} onClose={() => { stopLiveVoice(); setShowLiveVoice(false); }}><div className="live-voice-panel"><div className={`live-orb ${recording ? 'connected' : liveState}`}><AudioLines size={34}/></div>{health?.provider === 'openai' ? <><div className="live-status"><span className={`live-status-dot ${liveState}`}/><strong>{liveState === 'connected' ? 'You are connected' : liveState === 'connecting' ? 'Connecting…' : 'Not connected'}</strong></div><p className="live-caption">{liveError || liveCaption || 'Start the call and speak in English. The tutor will respond with natural voice.'}</p><audio ref={liveAudioRef} autoPlay className="sr-audio"/><div className="live-voice-actions">{liveState === 'idle' ? <button className="btn primary" onClick={() => void startLiveVoice()}><Phone size={15}/> Start conversation</button> : <button className="btn danger-soft" onClick={stopLiveVoice}><PhoneOff size={15}/> End conversation</button>}</div><div className="live-privacy"><Mic size={14}/><span>OpenAI Realtime sends microphone audio directly to the realtime service using a short-lived token. API key remains on the server.</span></div>{liveError && <button className="btn outline full" onClick={() => void startLiveVoice()}>Try again <RefreshCw size={14}/></button>}</> : <><div className="live-status"><span className={`live-status-dot ${recording ? 'connected' : transcribing ? 'connecting' : 'idle'}`}/><strong>{recording ? 'Recording your turn' : transcribing ? 'Transcribing your speech…' : 'Ready for your speaking turn'}</strong></div><p className="live-caption">{liveError || liveCaption || 'Tap the microphone, speak in English, then stop recording. You can review the transcript before sending it to your tutor.'}</p><div className="live-voice-actions"><button className={`btn ${recording ? 'danger-soft' : 'primary'}`} disabled={transcribing || sending} onClick={() => void toggleRecording()}>{transcribing ? <LoaderCircle className="spin" size={15}/> : recording ? <Square size={15}/> : <Mic size={15}/>} {recording ? 'Stop recording' : transcribing ? 'Transcribing…' : 'Record my voice'}</button></div>{message.trim() && <div className="field-label">Transcript preview<textarea rows={3} value={message} onChange={(event) => setMessage(event.target.value)}/></div>}<div className="live-voice-actions"><button className="btn primary full" disabled={!message.trim() || transcribing || sending} onClick={() => { setShowLiveVoice(false); void sendMessage(message, true); }}><Send size={15}/> Send & hear tutor reply</button></div><div className="live-privacy"><Volume2 size={14}/><span>Speech recognition uses the OpenRouter transcription endpoint. Tutor replies are spoken using your browser's built-in English voice; no separate TTS API or extra API charge is needed. Use Chrome or Edge on localhost or HTTPS.</span></div></>}</div></Modal>}
