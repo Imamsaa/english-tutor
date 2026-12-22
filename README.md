@@ -1,44 +1,50 @@
-# English Pathway — 90-Day Learning Roadmap
+# English Pathway — 90-Day English Roadmap
 
-A lightweight, frontend-only English learning roadmap for an Indonesian beginner preparing for remote work as a web developer/programmer.
+A static, roadmap.sh-inspired English study map for an Indonesian beginner working toward confident English communication for remote developer work.
 
-## What the app includes
+## What is included
 
-- **Interactive topic map:** a roadmap.sh-inspired hierarchy of 3 learning stages, 13 weekly topics, and 90 clickable daily lesson nodes. Connected lines show how the stages, weekly themes, and lessons relate to each other.
-- **Progress states:** completed, current, and upcoming lesson nodes use distinct visual states; the overview shows overall, stage, and weekly completion.
-- **Daily Lesson:** lesson goals, grammar and vocabulary focus, four learning strands, daily challenge, and a completion checklist.
-- **Study Resources:** a small collection of external listening, reading, pronunciation, and vocabulary resources.
-- **Local progress:** completed days and daily checklists are saved in the current browser using `localStorage`.
+- A visual, connected learning map with **3 stages, 13 weekly topics, and 90 clickable daily lesson nodes**.
+- A topic detail panel with lesson focus, expected outcome, grammar, vocabulary, a daily checklist, and curated learning references.
+- Status colors for completed, current, and upcoming lessons.
+- Search across all lesson titles, weekly topics, grammar, and outcomes.
+- Progress and checklists stored in the browser using `localStorage`.
+- References from British Council LearnEnglish, VOA Learning English, Cambridge Dictionary, YouGlish, and MDN.
 
-## Technology
+## No framework or build tools
 
-- React
-- Vite
-- TypeScript
-- Browser `localStorage`
+This repository is plain **HTML, CSS, and vanilla JavaScript**. It does not use React, Vue, Angular, Vite, Node.js, npm, a database, or an API server.
 
-There is no Express API, database, AI provider, API key, or backend process. The application runs as a static website.
+Files used by the website:
+- `index.html`
+- `styles.css`
+- `data.js`
+- `app.js`
 
 ## Run locally
 
-Requirements: Node.js 20.19+ and npm.
+You can open `index.html` directly in a browser. For a local static server, use the editor's Live Server extension or Python's built-in server:
 
 ```bash
-npm install
-npm run dev
+python -m http.server 8000
 ```
 
-Open the local URL shown by Vite (normally <http://127.0.0.1:5173>).
+Then open <http://localhost:8000>.
 
-## Build for deployment
+## Publish with GitHub Pages
 
-```bash
-npm run build
-npm run preview
-```
+1. Push this repository to GitHub.
+2. Open the repository's **Settings → Pages**.
+3. Under **Build and deployment**, select **Deploy from a branch**.
+4. Select branch **main** and folder **/(root)**, then save.
+5. Open the GitHub Pages URL shown on that settings page.
 
-The production files are generated in `dist/`. They can be deployed to any static hosting service that supports a single-page Vite application.
+No Actions workflow, build command, package installation, or environment variables are required. The relative file paths in `index.html` are compatible with a project site such as `https://username.github.io/repository-name/`.
 
-## Progress and privacy
+## Progress storage
 
-Progress is stored locally in the browser under `english-roadmap-progress-v1`; daily task checklists use `english-roadmap-checklists`. The data stays in that browser profile and is not synchronized between devices. Clearing browser site data will remove saved progress.
+Completed lessons are saved under `english-roadmap-progress-v1` and each day's activity checklist under `english-roadmap-checklists`. The last selected lesson is stored separately. Data remains in the current browser profile and is not synchronized to another device or browser. Clearing browser site data removes the saved progress.
+
+## Learning references
+
+The links are recommendations attached to relevant lesson nodes. British Council provides level-organised grammar, vocabulary and skills practice; VOA's Let's Learn English Level 1 is a beginner course; MDN is included for web-development vocabulary and technical concepts. The external providers own and maintain their pages.
