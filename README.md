@@ -4,7 +4,8 @@ A lightweight, frontend-only English learning roadmap for an Indonesian beginner
 
 ## What the app includes
 
-- **Learning Roadmap:** a visual 90-day path across three stages and 13 weekly milestones.
+- **Interactive topic map:** a roadmap.sh-inspired hierarchy of 3 learning stages, 13 weekly topics, and 90 clickable daily lesson nodes. Connected lines show how the stages, weekly themes, and lessons relate to each other.
+- **Progress states:** completed, current, and upcoming lesson nodes use distinct visual states; the overview shows overall, stage, and weekly completion.
 - **Daily Lesson:** lesson goals, grammar and vocabulary focus, four learning strands, daily challenge, and a completion checklist.
 - **Study Resources:** a small collection of external listening, reading, pronunciation, and vocabulary resources.
 - **Local progress:** completed days and daily checklists are saved in the current browser using `localStorage`.
