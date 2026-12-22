@@ -18,7 +18,7 @@ A personal 90-day English learning workspace focused on practical communication 
 ## Requirements
 
 - Node.js 20.19+ (Node 22 or 24 is fine).
-- npm.
+- npm (included with the standard Node.js installer).
 - An OpenAI API key for AI and voice functions. The learning plan, local progress, and vocabulary cards can be explored without a key.
 
 ## Run locally on Windows, macOS, or Linux
@@ -26,11 +26,13 @@ A personal 90-day English learning workspace focused on practical communication 
 1. Extract the ZIP and open a terminal in the project folder.
 2. Install dependencies:
 
-   ```powershell
-   npm.cmd install
-   ```
+   **Windows PowerShell:** use `npm install` if it works. If PowerShell blocks `npm.ps1` with an Execution Policy error, use `npm.cmd install` instead. They run the same npm CLI; `npm.cmd` is a Windows command-wrapper workaround, not another package manager.
 
-   (On macOS/Linux, use `npm install`.)
+   **Command Prompt (CMD), Git Bash, macOS, or Linux:**
+
+   ```bash
+   npm install
+   ```
 
 3. Copy `.env.example` to `.env`.
 
@@ -54,11 +56,13 @@ A personal 90-day English learning workspace focused on practical communication 
 
 5. Start frontend and backend together:
 
-   ```powershell
-   npm.cmd run dev
-   ```
+   **Windows PowerShell:** use `npm run dev` if it works; if PowerShell blocks `npm.ps1`, use `npm.cmd run dev`.
 
-   (On macOS/Linux, use `npm run dev`.)
+   **CMD, Git Bash, macOS, or Linux:**
+
+   ```bash
+   npm run dev
+   ```
 
 6. Open <http://127.0.0.1:5173>.
 
