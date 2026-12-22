@@ -10,7 +10,7 @@ A personal 90-day English learning workspace focused on practical communication 
 - Daily lesson view, progress tracking, study-time logger, and focus timer.
 - Vocabulary flashcards with a simplified spaced-repetition schedule.
 - AI conversation coach using an OpenAI-compatible Chat Completions adapter. OpenRouter is the free-first default; OpenAI is optional.
-- Free-first voice practice: record a speaking turn, transcribe it through OpenRouter's free Fish Audio transcription model, send the transcript to the tutor, and read the tutor reply with the browser's built-in SpeechSynthesis voice.
+- Free-first voice practice: prefer browser SpeechRecognition for voice input (no separate app API request), fall back to OpenRouter's free Fish Audio transcription endpoint when unavailable, then read the tutor reply with the browser's built-in SpeechSynthesis voice.
 - Optional full-duplex OpenAI Realtime voice remains available when AI_PROVIDER=openai and an OpenAI API key is configured.
 - Writing coach with corrections and explanations in Indonesian.
 - Local JSON persistence for profile, progress, vocabulary, chat history, and writing feedback.
@@ -94,8 +94,8 @@ The default setup uses OpenRouter, so one `OPENROUTER_API_KEY` is used for free 
 ### Free usage notes
 
 - OpenRouter's free model tier is currently limited to 20 requests per minute and 50 free-model requests per day for accounts that have not purchased the required credits. Limits can change; check the current [OpenRouter rate-limit documentation](https://openrouter.ai/docs/api-reference/limits).
-- A voice turn in the app usually uses two free requests: one transcription request and one tutor response. Therefore, the free daily request limit can be reached sooner when practicing by voice.
-- Browser speech playback uses the device/browser's `SpeechSynthesis` API and does not consume an AI API request. Voice availability and quality depend on the operating system and installed browser voices.
+- When browser SpeechRecognition is available, one spoken turn normally uses one free AI request (the tutor response). If the browser fallback uploads audio to OpenRouter, that turn uses an extra free transcription request.
+- Browser speech recognition is preferred when supported. MDN marks SpeechRecognition as limited availability; some browsers process audio through an online recognition service, so it may require internet and send audio to that service. Browser speech playback uses `SpeechSynthesis` and does not consume an AI API request. Voice availability and quality depend on the operating system and installed browser voices.
 - Free model availability, latency, and quality are not guaranteed. If a free model is unavailable, try again later or select another model in `.env`.
 - ChatGPT subscriptions and API billing are separate. OpenRouter usage beyond free model allowances may require credits.
 
@@ -179,7 +179,7 @@ To restore a backup, stop the server, preserve a copy of the current `server/dat
 
 ## Voice mode notes
 
-Live voice uses WebRTC and the OpenAI Realtime API. The Express server creates a short-lived client secret; the browser uses that ephemeral token to establish the media connection directly. The long-lived OPENAI_API_KEY remains server-only. The live voice session is full-duplex and allows natural interruption. The app shows assistant audio transcript captions when the Realtime model emits them, but does not yet archive the live voice call as a complete text transcript. The separate microphone button supports record → transcribe → edit → send and stores that as a regular text message when you send it. Browser microphone access requires permission and localhost or HTTPS. The voice is AI-generated, and the app discloses this in the live conversation panel.
+The default OpenRouter mode uses turn-based voice practice: browser SpeechRecognition is tried first, the learner reviews the recognized text, the tutor responds through the configured free text model, and browser SpeechSynthesis reads the reply aloud. If SpeechRecognition is unavailable, the app falls back to recording and OpenRouter speech-to-text. Some browser recognition implementations use a server-side recognition service and are not offline; check browser behavior and permissions. Browser microphone access requires permission and localhost or HTTPS. Optional full-duplex WebRTC voice remains available only with AI_PROVIDER=openai and an OpenAI API key; it is a paid feature and is not required for the 90-day learning plan.
 
 ## Architecture
 
