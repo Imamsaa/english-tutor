@@ -115,7 +115,18 @@
       return;
     }
 
-    const visibleDays = new Set(visibleLessons.map(item => item.day));
+    const lessonNode = lesson => {
+      const isDone = completed.has(lesson.day);
+      const isCurrent = lesson.day === currentDay;
+      const status = isDone ? "completed" : isCurrent ? "current" : "todo";
+      const icon = isDone ? "✓" : isCurrent ? "●" : "○";
+      return '<button class="day-node ' + status + (state.selectedDay === lesson.day ? ' selected' : '') +
+        '" type="button" data-select-day="' + lesson.day + '" title="' + esc(lesson.title) + '">' +
+        '<span class="day-number">DAY ' + String(lesson.day).padStart(2, "0") + '</span>' +
+        '<strong>' + esc(lesson.title) + '</strong>' +
+        '<span class="day-status-icon">' + icon + '</span></button>';
+    };
+
     root.innerHTML = phases.map((phase, phaseIndex) => {
       const phaseLessons = visibleLessons.filter(lesson => lesson.day >= phase.range[0] && lesson.day <= phase.range[1]);
       if (!phaseLessons.length) return "";
@@ -126,65 +137,61 @@
       const phaseComplete = phaseDone === phaseAll.length;
       const weekNumbers = [...new Set(phaseLessons.map(lesson => lesson.week))];
 
-      return `
-        <section class="phase-block ${esc(phase.color)} ${phaseIsCurrent ? "is-current" : ""} ${phaseComplete ? "is-complete" : ""}" data-phase="${phaseIndex + 1}">
-          <header class="phase-header">
-            <div class="phase-node">
-              <span class="phase-index">STAGE 0${phaseIndex + 1}</span>
-              <strong>${esc(phase.name)}</strong>
-              <small>DAYS ${esc(phase.days)}</small>
-            </div>
-            <div class="phase-description">
-              <p>${esc(phase.description)}</p>
-              <div class="phase-progress-track"><span style="width:${phasePercent}%"></span></div>
-              <div class="phase-progress-text"><span>${phaseDone} / ${phaseAll.length} lessons</span><b>${phasePercent}%</b></div>
-            </div>
-            <span class="phase-status">${phaseComplete ? "✓ Completed" : phaseIsCurrent ? "● In progress" : "Not started"}</span>
-          </header>
-          <div class="phase-weeks">
-            ${weekNumbers.map(weekNumber => {
-              const weekLessons = visibleLessons.filter(lesson => lesson.week === weekNumber);
-              const allWeekLessons = lessons.filter(lesson => lesson.week === weekNumber);
-              const done = allWeekLessons.filter(lesson => completed.has(lesson.day)).length;
-              const weekCurrent = currentDay >= allWeekLessons[0].day && currentDay <= allWeekLessons[allWeekLessons.length - 1].day;
-              const weekComplete = done === allWeekLessons.length;
-              const week = allWeekLessons[0];
-              const weekPct = Math.round(done / allWeekLessons.length * 100);
-              const status = weekComplete ? "complete" : weekCurrent ? "current" : "todo";
-              return `
-                <article class="week-branch ${status}" data-week="${weekNumber}">
-                  <div class="week-node-column">
-                    <span class="week-rail-dot">${weekComplete ? "✓" : String(weekNumber).padStart(2, "0")}</span>
-                    <button class="week-node" type="button" data-select-day="${week.day}">
-                      <span class="week-label">WEEK ${String(weekNumber).padStart(2, "0")} · DAYS ${allWeekLessons[0].day}–${allWeekLessons[allWeekLessons.length - 1].day}</span>
-                      <strong>${esc(week.vocabulary)}</strong>
-                      <small>${done}/${allWeekLessons.length} lessons · ${weekPct}%</small>
-                    </button>
-                  </div>
-                  <div class="day-branch">
-                    <div class="day-branch-line"></div>
-                    <div class="day-nodes">
-                      ${weekLessons.map(lesson => {
-                        const isDone = completed.has(lesson.day);
-                        const isCurrent = lesson.day === currentDay;
-                        const nodeStatus = isDone ? "completed" : isCurrent ? "current" : "todo";
-                        return `
-                          <button class="day-node ${nodeStatus} ${state.selectedDay === lesson.day ? "selected" : ""}" type="button" data-select-day="${lesson.day}" title="${esc(lesson.title)}">
-                            <span class="day-node-top"><span class="day-number">D${String(lesson.day).padStart(2, "0")}</span><span class="day-status-icon">${isDone ? "✓" : isCurrent ? "●" : "○"}</span></span>
-                            <strong>${esc(lesson.title)}</strong>
-                            <span class="day-node-open">View lesson <span>→</span></span>
-                          </button>
-                        `;
-                      }).join("")}
-                    </div>
-                  </div>
-                  ${allWeekLessons.length ? `<div class="week-progress-line"><span style="width:${weekPct}%"></span></div>` : ""}
-                </article>
-              `;
-            }).join("")}
-          </div>
-        </section>
-      `;
+      const weekMarkup = weekNumbers.map(weekNumber => {
+        const weekLessons = phaseLessons.filter(lesson => lesson.week === weekNumber);
+        const allWeekLessons = lessons.filter(lesson => lesson.week === weekNumber);
+        const done = allWeekLessons.filter(lesson => completed.has(lesson.day)).length;
+        const weekCurrent = currentDay >= allWeekLessons[0].day && currentDay <= allWeekLessons[allWeekLessons.length - 1].day;
+        const weekComplete = done === allWeekLessons.length;
+        const week = allWeekLessons[0];
+        const weekPct = Math.round(done / allWeekLessons.length * 100);
+        const status = weekComplete ? "complete" : weekCurrent ? "current" : "todo";
+        const left = weekLessons.filter((_, index) => index % 2 === 0);
+        const right = weekLessons.filter((_, index) => index % 2 === 1);
+        const sidePaths = (items, side) => {
+          const count = items.length;
+          const nodeHeight = 45;
+          const gap = 8;
+          const total = count * nodeHeight + Math.max(0, count - 1) * gap;
+          const top = (220 - total) / 2;
+          return items.map((_, index) => {
+            const y = Math.round(top + nodeHeight / 2 + index * (nodeHeight + gap));
+            const curve = side === "left"
+              ? "M 500 110 C 475 110 477 " + y + " 452 " + y
+              : "M 500 110 C 525 110 523 " + y + " 548 " + y;
+            return '<path d="' + curve + '"></path>';
+          }).join("");
+        };
+        return '<article class="week-flow ' + status + '" data-week="' + weekNumber + '">' +
+          '<svg class="week-connectors" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true">' +
+            sidePaths(left, "left") + sidePaths(right, "right") +
+          '</svg>' +
+          '<div class="week-side left">' + left.map(lessonNode).join("") + '</div>' +
+          '<div class="week-core">' +
+            '<span class="week-rail-dot"></span>' +
+            '<button class="week-node" type="button" data-select-day="' + allWeekLessons[0].day + '">' +
+              '<span class="week-label">WEEK ' + String(weekNumber).padStart(2, "0") + ' · DAYS ' +
+                allWeekLessons[0].day + '–' + allWeekLessons[allWeekLessons.length - 1].day + '</span>' +
+              '<strong>' + esc(week.vocabulary) + '</strong>' +
+              '<small>' + done + ' / ' + allWeekLessons.length + ' lessons · ' + weekPct + '%</small>' +
+            '</button>' +
+          '</div>' +
+          '<div class="week-side right">' + right.map(lessonNode).join("") + '</div>' +
+        '</article>';
+      }).join("");
+
+      return '<section class="phase-block ' + esc(phase.color) + ' ' +
+        (phaseIsCurrent ? 'is-current ' : '') + (phaseComplete ? 'is-complete' : '') + '" data-phase="' + (phaseIndex + 1) + '">' +
+        '<header class="phase-header">' +
+          '<div class="phase-node"><span class="phase-index">STAGE 0' + (phaseIndex + 1) + '</span>' +
+            '<strong>' + esc(phase.name) + '</strong><small>DAYS ' + esc(phase.days) + '</small></div>' +
+          '<div class="phase-description"><p>' + esc(phase.description) + '</p>' +
+            '<div class="phase-progress-track"><span style="width:' + phasePercent + '%"></span></div>' +
+            '<div class="phase-progress-text"><span>' + phaseDone + ' / ' + phaseAll.length + ' lessons</span><b>' + phasePercent + '%</b></div></div>' +
+          '<span class="phase-status">' + (phaseComplete ? '✓ Completed' : phaseIsCurrent ? '● In progress' : 'Not started') + '</span>' +
+        '</header>' +
+        '<div class="phase-weeks">' + weekMarkup + '</div>' +
+      '</section>';
     }).join("");
 
     updateProgressUI();
