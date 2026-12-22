@@ -4,7 +4,7 @@ A roadmap-first English learning application for an Indonesian beginner. The mai
 
 ## Product structure
 
-The application opens on the Learning Roadmap. Use it as the source of truth for what to study next:
+The application opens on the Learning Roadmap. Use it as the source of truth for what to study next. The roadmap is guided but not locked: future days can be previewed, while the next incomplete day is highlighted as the recommended step:
 
 1. **Learning Roadmap** — overview of the full 90-day journey, stage progress, weekly milestones, and clickable daily nodes.
 2. **Daily Lesson** — the selected day's goal, language focus, recommended study flow, and a checklist saved separately for each day in the current browser.
@@ -18,7 +18,7 @@ The application opens on the Learning Roadmap. Use it as the source of truth for
 - Roadmap-first home screen with three stage cards, 13 weekly route cards, 90 day nodes, next-step highlight, and completion status.
 - Three curriculum stages: Foundation (Days 1–28), Communication (Days 29–56), and Professional English (Days 57–90).
 - Daily lesson workspace with lesson goals, grammar focus, vocabulary theme, four learning strands, practice shortcuts, and a completion checklist persisted per day in the browser.
-- Progress tracking across completed days, study minutes, and phase milestones.
+- Progress tracking across completed days and phase milestones.
 - Vocabulary flashcards with a simplified spaced-repetition schedule.
 - Supporting AI conversation coach using a provider-independent OpenAI-compatible adapter. The default automatic route tries OpenRouter first, then Groq when the first provider is unavailable or rate-limited. OpenAI remains an optional premium provider.
 - Free-first voice practice: prefer browser SpeechRecognition for voice input (no separate app API request), fall back to OpenRouter's free Fish Audio transcription endpoint when unavailable, then read the tutor reply with the browser's built-in SpeechSynthesis voice.
@@ -188,7 +188,7 @@ If `APP_ACCESS_PASSWORD` is enabled, include `-H "x-app-password: YOUR_PASSWORD"
 
 ## Data storage and backup
 
-App data is written to `server/data/db.json` automatically. The folder is excluded from Git. The Settings screen can download a full JSON backup from `/api/backup`.
+Profile, completed-day progress, vocabulary, tutor sessions, and writing feedback are written to `server/data/db.json` automatically. The folder is excluded from Git. Daily activity checklists are stored in the current browser's local storage under a per-day key. The Settings screen can download a full server-data JSON backup from `/api/backup`; browser checklist state is not included in that server backup.
 
 To restore a backup, stop the server, preserve a copy of the current `server/data/db.json`, replace it with the backup's database object (the keys `profile`, `studyLogs`, `vocab`, `sessions`, and `writing`), then restart the server.
 
