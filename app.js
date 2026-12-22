@@ -405,7 +405,6 @@
     if (checkbox) updateChecklist(state.selectedDay, Number(checkbox.dataset.checkTask), checkbox.checked);
   });
 
-  document.getElementById("complete-day").addEventListener?.("click", () => {});
   document.addEventListener("click", event => {
     if (event.target.closest("#complete-day")) {
       const day = state.selectedDay;
