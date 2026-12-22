@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="roadmap">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0e1726">
-  <meta name="description" content="A visual 90-day English learning roadmap with daily lessons, progress tracking, and curated learning resources.">
-  <title>English Pathway — 90-Day Roadmap</title>
+  <meta name="theme-color" content="#101a2c">
+  <meta name="description" content="A visual 90-day English learning roadmap for developers preparing for remote work.">
+  <title>English Pathway — Interactive Roadmap</title>
   <link rel="stylesheet" href="./styles.css">
   <script src="./data.js" defer></script>
   <script src="./app.js" defer></script>
@@ -15,52 +15,54 @@
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="./" aria-label="English Pathway home">
         <span class="brand-mark">EP</span>
-        <span class="brand-copy"><strong>English Pathway</strong><small>90-DAY LEARNING ROADMAP</small></span>
+        <span class="brand-copy"><strong>English Pathway</strong><small>LEARNING ROADMAP</small></span>
       </a>
 
-      <div class="sidebar-section">
-        <div class="sidebar-label">YOUR ROADMAP</div>
-        <button class="side-link active" data-action="show-map"><span class="side-icon">⌘</span><span>Learning roadmap</span></button>
-        <button class="side-link" data-action="show-resources"><span class="side-icon">↗</span><span>All learning resources</span></button>
-      </div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <div class="sidebar-label">LEARN</div>
+        <button class="side-link" type="button" data-action="show-map"><span class="side-icon">⌂</span><span>Overview</span></button>
+        <button class="side-link active" type="button" data-action="show-map"><span class="side-icon">⌘</span><span>Roadmap</span></button>
+        <button class="side-link" type="button" data-action="show-resources"><span class="side-icon">▤</span><span>Resources</span></button>
+      </nav>
 
-      <div class="sidebar-section">
-        <div class="sidebar-label">PROGRESS</div>
+      <section class="sidebar-section">
+        <div class="sidebar-label">YOUR PROGRESS</div>
         <div class="sidebar-progress-card">
           <div class="sidebar-progress-row"><strong id="sidebar-count">0 / 90</strong><span id="sidebar-percent">0%</span></div>
           <div class="progress-track"><span id="sidebar-bar"></span></div>
           <p id="sidebar-message">Start with the first topic.</p>
         </div>
-      </div>
+      </section>
 
-      <div class="sidebar-section">
-        <div class="sidebar-label">NODE STATUS</div>
+      <section class="sidebar-section">
+        <div class="sidebar-label">ROADMAP KEY</div>
         <div class="legend-list">
           <span><i class="legend-swatch completed"></i> Completed</span>
           <span><i class="legend-swatch current"></i> Current lesson</span>
-          <span><i class="legend-swatch todo"></i> To learn</span>
+          <span><i class="legend-swatch todo"></i> Not started</span>
         </div>
-      </div>
+      </section>
 
       <div class="sidebar-bottom">
-        <div class="local-note"><span class="local-dot"></span><span>Saved locally in this browser</span></div>
-        <button class="text-action" data-action="reset-progress">Reset all progress</button>
+        <div class="local-note"><span class="local-dot"></span><span>Progress saved in this browser</span></div>
+        <button class="text-action" type="button" data-action="reset-progress">Reset all progress</button>
+        <div class="sidebar-version">ENGLISH PATHWAY <span>·</span> 90 DAYS</div>
       </div>
     </aside>
 
     <main class="main-content">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="mobile-menu" data-action="toggle-sidebar" aria-label="Toggle menu">☰</button>
-          <div class="breadcrumbs"><span>Roadmaps</span><span class="crumb-separator">/</span><strong>English for Remote Work</strong></div>
+          <button class="mobile-menu" type="button" data-action="toggle-sidebar" aria-label="Toggle menu">☰</button>
+          <div class="breadcrumbs"><span>Learning Paths</span><span class="crumb-separator">/</span><strong>English for Remote Work</strong></div>
         </div>
         <div class="topbar-right">
           <label class="search-box">
             <span>⌕</span>
-            <input id="roadmap-search" type="search" placeholder="Search a topic or lesson…" autocomplete="off">
+            <input id="roadmap-search" type="search" placeholder="Search this roadmap…" autocomplete="off">
             <kbd>/</kbd>
           </label>
-          <button class="topbar-button" data-action="show-resources">Resources <span>↗</span></button>
+          <button class="topbar-button" type="button" data-action="show-resources">Resources <span>↗</span></button>
         </div>
       </header>
 
@@ -70,33 +72,61 @@
             <div>
               <div class="eyebrow">PERSONAL LEARNING PATH <span class="eyebrow-dot"></span> BEGINNER TO WORK-READY</div>
               <h1>English for Remote Work</h1>
-              <p>Learn English step by step. Follow the roadmap, open each topic, and use the recommended references to practise.</p>
+              <p>A step-by-step roadmap to build practical English for remote work as a web developer or programmer.</p>
             </div>
             <div class="heading-actions">
-              <button class="button button-dark" data-action="continue">Continue learning <span>→</span></button>
+              <button class="button button-dark" type="button" data-action="continue">Continue learning <span>→</span></button>
             </div>
           </div>
 
-          <section class="overall-progress" aria-label="Overall roadmap progress">
+          <div class="roadmap-tabs">
+            <button class="roadmap-tab active" type="button" data-action="show-map">Roadmap</button>
+            <button class="roadmap-tab" type="button" data-action="show-resources">Resources</button>
+            <span class="tab-note">90-day learning path</span>
+          </div>
+
+          <section class="overall-progress" id="overall-progress" aria-label="Roadmap progress">
             <div class="overall-stats">
-              <div><strong id="overall-completed">0</strong><span>Completed lessons</span></div>
-              <div><strong id="overall-remaining">90</strong><span>Lessons remaining</span></div>
-              <div><strong id="overall-weeks">13</strong><span>Weekly topics</span></div>
-              <div><strong id="overall-percent">0%</strong><span>Roadmap progress</span></div>
+              <div><strong id="overall-completed">0</strong><span>Completed</span></div>
+              <div><strong id="overall-remaining">90</strong><span>Remaining</span></div>
+              <div><strong id="overall-weeks">13</strong><span>Weeks</span></div>
+              <div><strong id="overall-percent">0%</strong><span>Progress</span></div>
             </div>
             <div class="overall-track"><span id="overall-bar"></span></div>
           </section>
 
           <div class="map-toolbar">
-            <div><strong>Roadmap</strong><span class="map-toolbar-subtitle"> · 3 stages · 13 topics · 90 lessons</span></div>
-            <div class="map-toolbar-right"><span id="visible-count">90 lessons</span><button class="icon-button" data-action="clear-search" title="Clear search">×</button></div>
+            <div><strong>Interactive roadmap</strong><span class="map-toolbar-subtitle"> · 3 stages · 13 weeks · 90 lessons</span></div>
+            <div class="map-toolbar-right"><span id="visible-count">90 lessons</span><button class="icon-button" type="button" data-action="clear-search" title="Clear search">×</button></div>
+          </div>
+
+          <div class="map-legend" aria-label="Node legend">
+            <span><i class="legend-dot dot-main"></i> Core topic</span>
+            <span><i class="legend-dot dot-reference"></i> Lesson node</span>
+            <span><i class="legend-dot dot-done"></i> Completed</span>
           </div>
 
           <div id="roadmap-map" class="roadmap-map" aria-live="polite"></div>
 
+          <section class="roadmap-faq">
+            <div class="faq-heading"><span class="eyebrow">GETTING STARTED</span><h2>How to use this roadmap</h2></div>
+            <details open>
+              <summary>Where should I start?</summary>
+              <p>Start at Week 1 and follow the connected lesson nodes in order. Use <strong>Continue learning</strong> to open your next unfinished lesson.</p>
+            </details>
+            <details>
+              <summary>How do I complete a lesson?</summary>
+              <p>Open a day node, study the recommended references, and tick all four activities in the daily checklist. You can then mark that lesson as completed.</p>
+            </details>
+            <details>
+              <summary>Will my progress be saved?</summary>
+              <p>Your completed lessons and checklist are saved in this browser using local storage. They will remain available on this device and browser.</p>
+            </details>
+          </section>
+
           <div class="map-footer">
             <span>English Pathway <b>·</b> A personal learning map</span>
-            <span>References open on their original websites.</span>
+            <span>Learning references open on their original websites.</span>
           </div>
         </section>
 
@@ -105,9 +135,9 @@
             <div class="detail-empty">
               <div class="empty-map-icon">↗</div>
               <div class="eyebrow">INTERACTIVE ROADMAP</div>
-              <h2>Select a topic</h2>
-              <p>Click any topic node on the map to see what to learn, the expected outcome, and recommended materials.</p>
-              <button class="button button-dark" data-action="continue">Open next lesson <span>→</span></button>
+              <h2>Select a lesson</h2>
+              <p>Choose any node on the roadmap to see its learning outcome, study references, and daily practice checklist.</p>
+              <button class="button button-dark" type="button" data-action="continue">Open next lesson <span>→</span></button>
             </div>
           </div>
         </aside>
@@ -117,8 +147,8 @@
         <div class="resources-heading">
           <div class="eyebrow">CURATED STUDY MATERIALS</div>
           <h2>Learning resources</h2>
-          <p>Trusted resources organised by skill. Each roadmap lesson also contains links selected for that topic.</p>
-          <button class="button button-light" data-action="back-to-map">← Back to roadmap</button>
+          <p>Trusted learning resources organised by skill. Each roadmap lesson also includes references selected for its topic.</p>
+          <button class="button button-light" type="button" data-action="back-to-map">← Back to roadmap</button>
         </div>
         <div id="resource-directory" class="resource-directory"></div>
       </section>
@@ -127,7 +157,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script>
-    // Keyboard shortcut focuses the topic search field.
     document.addEventListener('keydown', function (event) {
       if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
         event.preventDefault();
@@ -135,6 +164,8 @@
       }
       if (event.key === 'Escape') {
         document.getElementById('roadmap-search').blur();
+        document.getElementById('detail-column').classList.remove('detail-open');
+        document.getElementById('sidebar').classList.remove('sidebar-open');
       }
     });
   </script>
