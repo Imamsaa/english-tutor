@@ -167,7 +167,7 @@ export async function createTutorReply(
       const response = await getOpenAI(config).chat.completions.create({
         model: config.model,
         messages: input,
-        max_tokens: 450,
+        max_completion_tokens: 450,
       });
       const text = extractText(response.choices[0]?.message?.content);
       if (!text.trim()) throw new Error('AI provider returned an empty tutor response.');
@@ -196,7 +196,7 @@ export async function createWritingFeedback(text: string, goal: string, level: s
       const response = await getOpenAI(config).chat.completions.create({
         model: config.model,
         messages,
-        max_tokens: 650,
+        max_completion_tokens: 650,
       });
       const feedback = extractText(response.choices[0]?.message?.content);
       if (!feedback.trim()) throw new Error('AI provider returned empty writing feedback.');
