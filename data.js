@@ -235,7 +235,7 @@ const RESOURCE_CATALOG = {
     provider: "MDN / Mozilla",
     type: "Frontend learning guides",
     level: "Beginner–intermediate",
-    url: "https://developer.mozilla.org/en-US/docs/Learn_web_development."
+    url: "https://developer.mozilla.org/en-US/docs/Learn_web_development"
   },
   cambridge: {
     title: "Cambridge Dictionary",
