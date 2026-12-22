@@ -264,13 +264,14 @@ function RoadmapHome(props: {
 }) {
   const { profile, completedCount, totalMinutes, studyLogs, firstIncomplete, onOpenDay } = props;
   const progress = Math.round(completedCount / 90 * 100);
+  const allCompleted = completedCount >= 90;
   const currentLesson = curriculum.find((lesson) => lesson.day === firstIncomplete) || curriculum[89];
   const completed = new Set(studyLogs.filter((log) => log.completed).map((log) => log.day));
   const weeks = Array.from({ length: 13 }, (_, index) => {
     const week = index + 1;
     const days = curriculum.filter((lesson) => lesson.week === week);
     const done = days.filter((lesson) => completed.has(lesson.day)).length;
-    return { week, days, done, complete: days.length > 0 && done === days.length, current: days.some((lesson) => lesson.day === firstIncomplete) };
+    return { week, days, done, complete: days.length > 0 && done === days.length, current: !allCompleted && days.some((lesson) => lesson.day === firstIncomplete) };
   });
 
   return <>
@@ -279,9 +280,10 @@ function RoadmapHome(props: {
         <div className="eyebrow"><Route size={13}/> YOUR PERSONAL ENGLISH LEARNING PATH</div>
         <h1>One clear path.<br/><span>90 days to confident English.</span></h1>
         <p>Start with the essentials, build real communication skills, then practice the English you need for remote work. Follow one step at a time.</p><div className="roadmap-target-role">YOUR TARGET <strong>{profile?.targetRole || 'Confident everyday and remote-work English'}</strong></div>
+        <div className="roadmap-next-step"><span>NEXT STEP · DAY {String(currentLesson.day).padStart(2, '0')}</span><strong>{currentLesson.title}</strong></div>
         <div className="roadmap-welcome-actions">
           <button className="btn primary" onClick={() => onOpenDay(firstIncomplete)}>
-            {completedCount === 0 ? 'Start Day 1' : `Continue Day ${firstIncomplete}`} <ArrowRight size={16}/>
+            {allCompleted ? 'Review Day 90' : completedCount === 0 ? 'Start Day 1' : `Continue Day ${firstIncomplete}`} <ArrowRight size={16}/>
           </button>
           <span><Clock3 size={14}/> {formatHours(totalMinutes)} studied so far</span>
         </div>
@@ -303,7 +305,7 @@ function RoadmapHome(props: {
           const phaseTotal = phase.range[1] - phase.range[0] + 1;
           const phasePct = Math.round(phaseDone / phaseTotal * 100);
           const stageTag = index === 0 ? 'BUILD THE BASE' : index === 1 ? 'SPEAK WITH PURPOSE' : 'GET WORK-READY';
-          return <article className={`roadmap-phase-card ${phase.color} ${firstIncomplete >= phase.range[0] && firstIncomplete <= phase.range[1] ? 'active' : ''}`} key={phase.name}>
+          return <article className={`roadmap-phase-card ${phase.color} ${!allCompleted && firstIncomplete >= phase.range[0] && firstIncomplete <= phase.range[1] ? 'active' : ''}`} key={phase.name}>
             <div className="roadmap-phase-number">0{index + 1}</div>
             <div className="roadmap-phase-tag">{stageTag}</div>
             <h3>{phase.name}</h3>
@@ -344,7 +346,7 @@ function RoadmapHome(props: {
                   <div className="roadmap-day-nodes">
                     {week.days.map((lesson) => {
                       const isDone = completed.has(lesson.day);
-                      const isCurrent = lesson.day === firstIncomplete;
+                      const isCurrent = !allCompleted && lesson.day === firstIncomplete;
                       return <button type="button" key={lesson.day} className={`roadmap-day-node ${isDone ? 'done' : isCurrent ? 'current' : 'upcoming'}`} onClick={() => onOpenDay(lesson.day)} title={lesson.title}>
                         <span className="roadmap-day-number">{isDone ? <Check size={13}/> : String(lesson.day).padStart(2, '0')}</span>
                         <span className="roadmap-day-title">{lesson.title}</span>
