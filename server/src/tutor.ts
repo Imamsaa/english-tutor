@@ -1,55 +1,105 @@
 import OpenAI, { type ChatCompletionMessageParam } from 'openai';
 
-type ProviderName = 'openrouter' | 'openai';
+export type ProviderName = 'openrouter' | 'groq' | 'openai';
+export type ProviderConfig = {
+  provider: ProviderName;
+  apiKey: string;
+  baseURL?: string;
+  model: string;
+  transcriptionModel: string;
+};
 
-export function getAISettings() {
-  const provider = (process.env.AI_PROVIDER || 'openrouter').toLowerCase() as ProviderName;
-  if (provider !== 'openrouter' && provider !== 'openai') {
-    throw new Error('AI_PROVIDER harus bernilai openrouter atau openai.');
+const providerCache = new Map<string, OpenAI>();
+
+function configuredProviderOrder(): ProviderName[] {
+  const selected = (process.env.AI_PROVIDER || 'auto').trim().toLowerCase();
+  const valid: ProviderName[] = ['openrouter', 'groq', 'openai'];
+  if (selected !== 'auto') {
+    if (!valid.includes(selected as ProviderName)) {
+      throw new Error('AI_PROVIDER harus bernilai auto, openrouter, groq, atau openai.');
+    }
+    return [selected as ProviderName];
   }
-  const apiKey = provider === 'openrouter'
-    ? process.env.OPENROUTER_API_KEY
-    : process.env.OPENAI_API_KEY;
-  const baseURL = provider === 'openrouter'
-    ? (process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1')
-    : undefined;
-  const model = provider === 'openrouter'
-    ? (process.env.OPENROUTER_TEXT_MODEL || 'openrouter/free')
-    : (process.env.OPENAI_MODEL || 'gpt-4.1-mini');
-  const transcriptionModel = provider === 'openrouter'
-    ? (process.env.OPENROUTER_STT_MODEL || 'fish-audio/transcribe-2-pro:free')
-    : (process.env.OPENAI_TRANSCRIBE_MODEL || 'gpt-4o-mini-transcribe');
 
-  return { provider, apiKey, baseURL, model, transcriptionModel };
+  const configuredOrder = (process.env.AI_PROVIDER_ORDER || 'openrouter,groq')
+    .split(',')
+    .map((item) => item.trim().toLowerCase())
+    .filter((item): item is ProviderName => valid.includes(item as ProviderName));
+
+  return [...new Set(configuredOrder.length ? configuredOrder : ['openrouter', 'groq'])];
 }
 
-let cachedClient: OpenAI | null = null;
-let cachedClientKey = '';
-
-export function getOpenAI() {
-  const config = getAISettings();
-  if (!config.apiKey) {
-    const variable = config.provider === 'openrouter' ? 'OPENROUTER_API_KEY' : 'OPENAI_API_KEY';
-    const error = new Error(`${variable} belum diatur. Salin .env.example menjadi .env lalu isi API key.`);
-    (error as Error & { status?: number }).status = 503;
-    throw error;
+function buildProviderConfig(provider: ProviderName): ProviderConfig {
+  if (provider === 'openrouter') {
+    return {
+      provider,
+      apiKey: process.env.OPENROUTER_API_KEY || '',
+      baseURL: process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1',
+      model: process.env.OPENROUTER_TEXT_MODEL || 'openrouter/free',
+      transcriptionModel: process.env.OPENROUTER_STT_MODEL || 'fish-audio/transcribe-2-pro:free',
+    };
   }
+  if (provider === 'groq') {
+    return {
+      provider,
+      apiKey: process.env.GROQ_API_KEY || '',
+      baseURL: process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1',
+      model: process.env.GROQ_TEXT_MODEL || 'openai/gpt-oss-20b',
+      transcriptionModel: process.env.GROQ_STT_MODEL || 'whisper-large-v3-turbo',
+    };
+  }
+  return {
+    provider,
+    apiKey: process.env.OPENAI_API_KEY || '',
+    model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
+    transcriptionModel: process.env.OPENAI_TRANSCRIBE_MODEL || 'gpt-4o-mini-transcribe',
+  };
+}
 
+/** Providers with keys are tried in AI_PROVIDER_ORDER when AI_PROVIDER=auto. */
+export function getAIProviders(): ProviderConfig[] {
+  return configuredProviderOrder()
+    .map(buildProviderConfig)
+    .filter((config) => Boolean(config.apiKey));
+}
+
+/** First available provider, or the preferred provider when no key is configured. */
+export function getAISettings(): ProviderConfig {
+  const providers = getAIProviders();
+  return providers[0] || buildProviderConfig(configuredProviderOrder()[0]);
+}
+
+function missingKeyError(provider: ProviderName) {
+  const variable = provider === 'openrouter' ? 'OPENROUTER_API_KEY'
+    : provider === 'groq' ? 'GROQ_API_KEY' : 'OPENAI_API_KEY';
+  const error = new Error(`${variable} belum diatur. Salin .env.example menjadi .env lalu isi API key.`) as Error & { status?: number };
+  error.status = 503;
+  return error;
+}
+
+export function getOpenAI(config: ProviderConfig = getAISettings()) {
+  if (!config.apiKey) throw missingKeyError(config.provider);
   const cacheKey = `${config.provider}:${config.apiKey}:${config.baseURL || 'default'}`;
-  if (!cachedClient || cachedClientKey !== cacheKey) {
-    cachedClient = new OpenAI({
-      apiKey: config.apiKey,
-      ...(config.baseURL ? { baseURL: config.baseURL } : {}),
-      ...(config.provider === 'openrouter' ? {
-        defaultHeaders: {
-          'HTTP-Referer': process.env.APP_URL || 'http://localhost:5173',
-          'X-Title': 'English Remote Bootcamp',
-        },
-      } : {}),
-    });
-    cachedClientKey = cacheKey;
-  }
-  return cachedClient;
+  const existing = providerCache.get(cacheKey);
+  if (existing) return existing;
+
+  const client = new OpenAI({
+    apiKey: config.apiKey,
+    ...(config.baseURL ? { baseURL: config.baseURL } : {}),
+    ...(config.provider === 'openrouter' ? {
+      defaultHeaders: {
+        'HTTP-Referer': process.env.APP_URL || 'http://localhost:5173',
+        'X-Title': 'English Remote Bootcamp',
+      },
+    } : {}),
+  });
+  providerCache.set(cacheKey, client);
+  return client;
+}
+
+function providerError(error: unknown, provider: ProviderName) {
+  const message = error instanceof Error ? error.message : String(error);
+  return new Error(`${provider}: ${message}`);
 }
 
 export const tutorModes: Record<string, string> = {
@@ -87,51 +137,75 @@ TEACHING RULES:
 10. Keep replies concise: usually 50–120 words. Use Indonesian only for brief explanations when needed.`;
 }
 
-export async function createTutorReply(messages: Array<{ role: 'user' | 'assistant'; content: string }>, options: { level?: string; mode?: string; scenario?: string; focus?: string }) {
-  const client = getOpenAI();
-  const config = getAISettings();
+function extractText(content: unknown): string {
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content.map((part) => {
+      if (part && typeof part === 'object' && 'type' in part && part.type === 'text' && 'text' in part) {
+        return String(part.text || '');
+      }
+      return '';
+    }).join('');
+  }
+  return '';
+}
+
+export async function createTutorReply(
+  messages: Array<{ role: 'user' | 'assistant'; content: string }>,
+  options: { level?: string; mode?: string; scenario?: string; focus?: string },
+) {
+  const providers = getAIProviders();
+  if (!providers.length) throw missingKeyError(getAISettings().provider);
   const input: ChatCompletionMessageParam[] = [
     { role: 'system', content: buildTutorInstructions(options) },
     ...messages.slice(-24).map((message) => ({ role: message.role, content: message.content } as ChatCompletionMessageParam)),
   ];
 
-  const response = await client.chat.completions.create({
-    model: config.model,
-    messages: input,
-    max_tokens: 450,
-  });
-  const content = response.choices[0]?.message?.content;
-  const text = typeof content === 'string'
-    ? content
-    : Array.isArray(content)
-      ? content.map((part) => part.type === 'text' ? part.text : '').join('')
-      : '';
-  if (!text.trim()) throw new Error('AI provider returned an empty tutor response.');
-  return { text, model: response.model || config.model };
+  const errors: string[] = [];
+  for (const config of providers) {
+    try {
+      const response = await getOpenAI(config).chat.completions.create({
+        model: config.model,
+        messages: input,
+        max_tokens: 450,
+      });
+      const text = extractText(response.choices[0]?.message?.content);
+      if (!text.trim()) throw new Error('AI provider returned an empty tutor response.');
+      return { text, model: response.model || config.model, provider: config.provider };
+    } catch (error) {
+      errors.push(providerError(error, config.provider).message);
+    }
+  }
+  throw new Error(`All configured AI providers failed: ${errors.join(' | ')}`);
 }
 
 export async function createWritingFeedback(text: string, goal: string, level: string) {
-  const client = getOpenAI();
-  const config = getAISettings();
-  const response = await client.chat.completions.create({
-    model: config.model,
-    messages: [
-      {
-        role: 'system',
-        content: `You are an English writing teacher for an Indonesian learner at ${level}. Give actionable corrections without rewriting away the learner's meaning. Respond in this exact order: 1) "Corrected version" with a polished but level-appropriate version; 2) "What to improve" with up to 3 concise bullet points in Indonesian; 3) "Useful phrase" with one alternative phrase. Be encouraging and explain why changes matter. The writing goal is: ${goal}.`,
-      },
-      { role: 'user', content: text },
-    ],
-    max_tokens: 650,
-  });
-  const content = response.choices[0]?.message?.content;
-  const feedback = typeof content === 'string'
-    ? content
-    : Array.isArray(content)
-      ? content.map((part) => part.type === 'text' ? part.text : '').join('')
-      : '';
-  if (!feedback.trim()) throw new Error('AI provider returned empty writing feedback.');
-  return feedback;
+  const providers = getAIProviders();
+  if (!providers.length) throw missingKeyError(getAISettings().provider);
+  const messages: ChatCompletionMessageParam[] = [
+    {
+      role: 'system',
+      content: `You are an English writing teacher for an Indonesian learner at ${level}. Give actionable corrections without rewriting away the learner's meaning. Respond in this exact order: 1) "Corrected version" with a polished but level-appropriate version; 2) "What to improve" with up to 3 concise bullet points in Indonesian; 3) "Useful phrase" with one alternative phrase. Be encouraging and explain why changes matter. The writing goal is: ${goal}.`,
+    },
+    { role: 'user', content: text },
+  ];
+
+  const errors: string[] = [];
+  for (const config of providers) {
+    try {
+      const response = await getOpenAI(config).chat.completions.create({
+        model: config.model,
+        messages,
+        max_tokens: 650,
+      });
+      const feedback = extractText(response.choices[0]?.message?.content);
+      if (!feedback.trim()) throw new Error('AI provider returned empty writing feedback.');
+      return feedback;
+    } catch (error) {
+      errors.push(providerError(error, config.provider).message);
+    }
+  }
+  throw new Error(`All configured AI providers failed: ${errors.join(' | ')}`);
 }
 
 export function buildRealtimeTutorInstructions(options: { level?: string; mode?: string; scenario?: string }) {
