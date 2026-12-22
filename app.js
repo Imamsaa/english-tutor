@@ -20,7 +20,6 @@
     selectedDay: Number(localStorage.getItem(SELECTED_KEY)) || 1,
     search: "",
     showResources: false,
-    expanded: new Set([1, 2, 3])
   };
 
   function readJSON(key, fallback) {
@@ -374,11 +373,6 @@
       document.getElementById("roadmap-search").value = "";
       state.search = "";
       renderMap();
-    }
-    if (action === "expand-all") {
-      state.expanded = new Set([1, 2, 3]);
-      document.querySelectorAll(".phase-block").forEach(el => el.classList.remove("collapsed"));
-      showToast("All roadmap stages are expanded.");
     }
     if (action === "close-detail") {
       document.getElementById("detail-column").classList.remove("detail-open");
