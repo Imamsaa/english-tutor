@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import {
   Activity, ArrowDown, ArrowLeft, ArrowRight, AudioLines, BookOpen, BookmarkPlus, Brain,
   BriefcaseBusiness, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
@@ -288,7 +288,7 @@ function RoadmapHome(props: {
       </div>
       <div className="roadmap-progress-card">
         <div className="roadmap-progress-top"><span>YOUR JOURNEY</span><strong>{progress}%</strong></div>
-        <div className="roadmap-progress-ring" style={{ '--progress': `${progress * 3.6}deg` } as React.CSSProperties}>
+        <div className="roadmap-progress-ring" style={{ '--progress': `${progress * 3.6}deg` } as CSSProperties & { '--progress': string }}>
           <div><strong>{completedCount}<small>/90</small></strong><span>DAYS DONE</span></div>
         </div>
         <div className="roadmap-progress-foot"><span><i className="roadmap-dot complete"/> Completed</span><span><i className="roadmap-dot next"/> Next step</span></div>
