@@ -1,17 +1,16 @@
 {
-  "name": "english-remote-bootcamp-pro",
+  "name": "english-pathway",
   "private": true,
-  "version": "2.3.0",
+  "version": "2.4.0",
   "type": "module",
-  "engines": { "node": ">=20.19.0" },
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
-    "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:client\"",
-    "dev:client": "vite",
-    "dev:server": "tsx watch server/src/index.ts",
-    "build": "tsc --noEmit && tsc --noEmit -p server/tsconfig.json && vite build",
-    "start": "node --import tsx server/src/index.ts",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p server/tsconfig.json"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "dotenv": "^16.6.1",
