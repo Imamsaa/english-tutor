@@ -102,10 +102,6 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [selectedDay, setSelectedDay] = useState(1);
   const [showAllDays, setShowAllDays] = useState(false);
-  const [minuteInput, setMinuteInput] = useState('30');
-  const [timerRunning, setTimerRunning] = useState(false);
-  const [timerSeconds, setTimerSeconds] = useState(25 * 60);
-  const [timerDuration, setTimerDuration] = useState(25);
   const [saving, setSaving] = useState(false);
 
   const refreshCore = useCallback(async () => {
@@ -149,15 +145,6 @@ export default function App() {
     return () => window.clearTimeout(timeout);
   }, [toast]);
 
-  useEffect(() => {
-    if (!timerRunning) return;
-    const timer = window.setInterval(() => setTimerSeconds((seconds) => {
-      if (seconds <= 1) { setTimerRunning(false); setToast('Focus session complete. Log your study time!'); return 0; }
-      return seconds - 1;
-    }), 1000);
-    return () => window.clearInterval(timer);
-  }, [timerRunning]);
-
   const firstIncomplete = useMemo(() => {
     const completed = new Set(studyLogs.filter((log) => log.completed).map((log) => log.day));
     return curriculum.find((lesson) => !completed.has(lesson.day))?.day ?? 90;
@@ -178,15 +165,6 @@ export default function App() {
       sessionStorage.setItem('erb-app-password', password);
       setAuthenticated(true);
     } catch (error) { setPasswordError(error instanceof Error ? error.message : 'Password salah.'); }
-  }
-
-  async function saveStudyMinutes(minutes: number) {
-    if (!Number.isFinite(minutes) || minutes <= 0) return;
-    try {
-      const response = await api<{ studyLogs: StudyLog[] }>('/progress/day', { method: 'POST', body: jsonBody({ day: firstIncomplete, minutes }) });
-      setStudyLogs(response.studyLogs);
-      setToast(`${minutes} study minutes saved.`);
-    } catch (error) { setToast(error instanceof Error ? error.message : 'Could not save minutes.'); }
   }
 
   async function updateDay(day: number, completed: boolean) {
@@ -235,7 +213,7 @@ export default function App() {
     <main className="main-area">
       <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" onClick={() => setMobileMenuOpen(true)}><Menu size={20}/></button><div className="breadcrumb"><span>Learning path</span><ChevronRight size={14}/><strong>{pageTitle}</strong></div></div><div className="topbar-right"><span className="today-date">{new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())}</span><div className="topbar-avatar">{(profile?.name || 'E').slice(0, 1).toUpperCase()}</div></div></header>
       <div className="page-content">
-        {page === 'overview' && <RoadmapHome profile={profile} completedCount={completedCount} totalMinutes={totalMinutes} studyLogs={studyLogs} firstIncomplete={firstIncomplete} onNavigate={movePage} onOpenDay={(day) => { setSelectedDay(day); movePage('plan'); }}/>} 
+        {page === 'overview' && <RoadmapHome profile={profile} completedCount={completedCount} totalMinutes={totalMinutes} studyLogs={studyLogs} firstIncomplete={firstIncomplete} onOpenDay={(day) => { setSelectedDay(day); movePage('plan'); }}/>} 
         {page === 'plan' && <StudyPlan selectedDay={selectedDay} setSelectedDay={setSelectedDay} showAllDays={showAllDays} setShowAllDays={setShowAllDays} studyLogs={studyLogs} onComplete={updateDay} onNavigate={movePage} />}
         {page === 'conversation' && <ConversationPage sessions={sessions} profile={profile} health={health} onSessionsChange={setSessions} onCreateSession={createSession} onToast={setToast} />}
         {page === 'vocabulary' && <VocabularyPage items={vocab} onItemsChange={setVocab} onToast={setToast}/>} 
@@ -259,7 +237,6 @@ function RoadmapHome(props: {
   totalMinutes: number;
   studyLogs: StudyLog[];
   firstIncomplete: number;
-  onNavigate: (page: Page) => void;
   onOpenDay: (day: number) => void;
 }) {
   const { profile, completedCount, totalMinutes, studyLogs, firstIncomplete, onOpenDay } = props;
