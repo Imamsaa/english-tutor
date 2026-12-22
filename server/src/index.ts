@@ -9,7 +9,7 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
 import { db, persist, type ChatMessage, type ChatSession, type VocabItem } from './db.js';
-import { buildRealtimeTutorInstructions, createTutorReply, createWritingFeedback, getOpenAI } from './tutor.js';
+import { buildRealtimeTutorInstructions, createTutorReply, createWritingFeedback, getAISettings, getOpenAI } from './tutor.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8787);
@@ -43,14 +43,18 @@ function appPasswordGuard(req: Request, res: Response, next: NextFunction) {
 }
 
 app.get('/api/health', (_req, res) => {
+  const settings = getAISettings();
+  const isConfigured = Boolean(settings.apiKey);
   res.json({
     ok: true,
     app: 'English Remote Bootcamp API',
-    version: '2.0.0',
-    aiConfigured: Boolean(process.env.OPENAI_API_KEY),
-    model: process.env.OPENAI_MODEL || 'gpt-6-luna',
+    version: '2.1.0',
+    provider: settings.provider,
+    aiConfigured: isConfigured,
+    model: settings.model,
     requiresPassword: Boolean(process.env.APP_ACCESS_PASSWORD),
-    voiceConfigured: Boolean(process.env.OPENAI_API_KEY),
+    voiceConfigured: isConfigured,
+    voiceMode: settings.provider === 'openrouter' ? 'turn-based' : 'realtime',
   });
 });
 
@@ -248,7 +252,7 @@ app.post('/api/tutor/transcribe', upload.single('audio'), async (req, res, next)
     const audioFile = await toFile(req.file.buffer, req.file.originalname || 'speech.webm', { type: req.file.mimetype || 'audio/webm' });
     const result = await client.audio.transcriptions.create({
       file: audioFile,
-      model: process.env.OPENAI_TRANSCRIBE_MODEL || 'gpt-transcribe',
+      model: getAISettings().transcriptionModel,
       prompt: 'Transcribe the learner speaking English. Keep the exact words and punctuation. Do not translate. The topic may include web development, JavaScript, HTML, CSS, APIs, bugs, and remote work.',
     });
     res.json({ text: result.text });
@@ -256,6 +260,9 @@ app.post('/api/tutor/transcribe', upload.single('audio'), async (req, res, next)
 });
 
 app.post('/api/tutor/realtime-token', async (req, res, next) => {
+  if ((process.env.AI_PROVIDER || 'openrouter').toLowerCase() !== 'openai' || !process.env.OPENAI_API_KEY) {
+    return res.status(409).json({ error: 'Live Realtime voice is an optional OpenAI feature. The default OpenRouter setup uses free turn-based voice practice with microphone transcription and browser speech.' });
+  }
   const parsed = z.object({ sessionId: z.string().uuid() }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Sesi percakapan tidak valid.' });
   const session = db.data.sessions.find((item) => item.id === parsed.data.sessionId);
