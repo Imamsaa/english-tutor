@@ -1,14 +1,54 @@
-import OpenAI from 'openai';
+import OpenAI, { type ChatCompletionMessageParam } from 'openai';
+
+type ProviderName = 'openrouter' | 'openai';
+
+export function getAISettings() {
+  const provider = (process.env.AI_PROVIDER || 'openrouter').toLowerCase() as ProviderName;
+  if (provider !== 'openrouter' && provider !== 'openai') {
+    throw new Error('AI_PROVIDER harus bernilai openrouter atau openai.');
+  }
+  const apiKey = provider === 'openrouter'
+    ? process.env.OPENROUTER_API_KEY
+    : process.env.OPENAI_API_KEY;
+  const baseURL = provider === 'openrouter'
+    ? (process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1')
+    : undefined;
+  const model = provider === 'openrouter'
+    ? (process.env.OPENROUTER_TEXT_MODEL || 'openrouter/free')
+    : (process.env.OPENAI_MODEL || 'gpt-4.1-mini');
+  const transcriptionModel = provider === 'openrouter'
+    ? (process.env.OPENROUTER_STT_MODEL || 'fish-audio/transcribe-2-pro:free')
+    : (process.env.OPENAI_TRANSCRIBE_MODEL || 'gpt-4o-mini-transcribe');
+
+  return { provider, apiKey, baseURL, model, transcriptionModel };
+}
 
 let cachedClient: OpenAI | null = null;
+let cachedClientKey = '';
+
 export function getOpenAI() {
-  const key = process.env.OPENAI_API_KEY;
-  if (!key) {
-    const error = new Error('OPENAI_API_KEY belum diatur. Salin .env.example menjadi .env lalu isi API key.');
+  const config = getAISettings();
+  if (!config.apiKey) {
+    const variable = config.provider === 'openrouter' ? 'OPENROUTER_API_KEY' : 'OPENAI_API_KEY';
+    const error = new Error(`${variable} belum diatur. Salin .env.example menjadi .env lalu isi API key.`);
     (error as Error & { status?: number }).status = 503;
     throw error;
   }
-  if (!cachedClient) cachedClient = new OpenAI({ apiKey: key });
+
+  const cacheKey = `${config.provider}:${config.apiKey}:${config.baseURL || 'default'}`;
+  if (!cachedClient || cachedClientKey !== cacheKey) {
+    cachedClient = new OpenAI({
+      apiKey: config.apiKey,
+      ...(config.baseURL ? { baseURL: config.baseURL } : {}),
+      ...(config.provider === 'openrouter' ? {
+        defaultHeaders: {
+          'HTTP-Referer': process.env.APP_URL || 'http://localhost:5173',
+          'X-Title': 'English Remote Bootcamp',
+        },
+      } : {}),
+    });
+    cachedClientKey = cacheKey;
+  }
   return cachedClient;
 }
 
@@ -49,31 +89,55 @@ TEACHING RULES:
 
 export async function createTutorReply(messages: Array<{ role: 'user' | 'assistant'; content: string }>, options: { level?: string; mode?: string; scenario?: string; focus?: string }) {
   const client = getOpenAI();
-  const model = process.env.OPENAI_MODEL || 'gpt-6-luna';
-  const response = await client.responses.create({
-    model,
-    instructions: buildTutorInstructions(options),
-    input: messages.slice(-24).map((message) => ({ role: message.role, content: message.content })),
-    max_output_tokens: 450,
-    store: true,
+  const config = getAISettings();
+  const input: ChatCompletionMessageParam[] = [
+    { role: 'system', content: buildTutorInstructions(options) },
+    ...messages.slice(-24).map((message) => ({ role: message.role, content: message.content } as ChatCompletionMessageParam)),
+  ];
+
+  const response = await client.chat.completions.create({
+    model: config.model,
+    messages: input,
+    max_tokens: 450,
   });
-  return { text: response.output_text, model };
+  const content = response.choices[0]?.message?.content;
+  const text = typeof content === 'string'
+    ? content
+    : Array.isArray(content)
+      ? content.map((part) => part.type === 'text' ? part.text : '').join('')
+      : '';
+  if (!text.trim()) throw new Error('AI provider returned an empty tutor response.');
+  return { text, model: response.model || config.model };
 }
 
 export async function createWritingFeedback(text: string, goal: string, level: string) {
   const client = getOpenAI();
-  const response = await client.responses.create({
-    model: process.env.OPENAI_MODEL || 'gpt-6-luna',
-    instructions: `You are an English writing teacher for an Indonesian learner at ${level}. Give actionable corrections without rewriting away the learner's meaning. Respond in this exact order: 1) "Corrected version" with a polished but level-appropriate version; 2) "What to improve" with up to 3 concise bullet points in Indonesian; 3) "Useful phrase" with one alternative phrase. Be encouraging and explain why changes matter. The writing goal is: ${goal}.`,
-    input: text,
-    max_output_tokens: 650,
-    store: true,
+  const config = getAISettings();
+  const response = await client.chat.completions.create({
+    model: config.model,
+    messages: [
+      {
+        role: 'system',
+        content: `You are an English writing teacher for an Indonesian learner at ${level}. Give actionable corrections without rewriting away the learner's meaning. Respond in this exact order: 1) "Corrected version" with a polished but level-appropriate version; 2) "What to improve" with up to 3 concise bullet points in Indonesian; 3) "Useful phrase" with one alternative phrase. Be encouraging and explain why changes matter. The writing goal is: ${goal}.`,
+      },
+      { role: 'user', content: text },
+    ],
+    max_tokens: 650,
   });
-  return response.output_text;
+  const content = response.choices[0]?.message?.content;
+  const feedback = typeof content === 'string'
+    ? content
+    : Array.isArray(content)
+      ? content.map((part) => part.type === 'text' ? part.text : '').join('')
+      : '';
+  if (!feedback.trim()) throw new Error('AI provider returned empty writing feedback.');
+  return feedback;
 }
 
 export function buildRealtimeTutorInstructions(options: { level?: string; mode?: string; scenario?: string }) {
-  return `${buildTutorInstructions(options)}\n\nREALTIME VOICE MODE:
+  return `${buildTutorInstructions(options)}
+
+REALTIME VOICE MODE:
 - This is a live spoken conversation. Sound natural, warm, and patient.
 - Speak in short phrases and use clear, moderate-paced English suitable for the learner level.
 - Ask only one question at a time. Pause and allow the learner to answer.
