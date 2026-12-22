@@ -5,8 +5,8 @@ info:
   description: >-
     API lokal untuk program belajar bahasa Inggris 90 hari, AI tutor teks,
     transkripsi latihan, penilaian writing, dan token singkat untuk percakapan
-    suara realtime. OPENAI_API_KEY hanya berada di server; jangan pernah
-    mengirimkannya ke browser atau aplikasi klien.
+    suara realtime opsional. OpenRouter adalah provider default; semua provider
+    API key hanya berada di server dan tidak boleh dikirim ke browser.
 servers:
   - url: http://127.0.0.1:8787/api
     description: Local development server
@@ -31,6 +31,8 @@ paths:
                   version: { type: string }
                   aiConfigured: { type: boolean }
                   model: { type: string }
+                  provider: { type: string, enum: [openrouter, openai] }
+                  voiceMode: { type: string, enum: [turn-based, realtime] }
                   requiresPassword: { type: boolean }
                   voiceConfigured: { type: boolean }
   /access/verify:
