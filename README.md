@@ -9,7 +9,7 @@ A personal 90-day English learning workspace focused on practical communication 
 - 90-day curriculum in three phases: Foundation, Communication, Professional English.
 - Daily lesson view, progress tracking, study-time logger, and focus timer.
 - Vocabulary flashcards with a simplified spaced-repetition schedule.
-- AI conversation coach using an OpenAI-compatible Chat Completions adapter. OpenRouter is the free-first default; OpenAI is optional.
+- AI conversation coach using a provider-independent OpenAI-compatible adapter. The default automatic route tries OpenRouter first, then Groq when the first provider is unavailable or rate-limited. OpenAI remains an optional premium provider.
 - Free-first voice practice: prefer browser SpeechRecognition for voice input (no separate app API request), fall back to OpenRouter's free Fish Audio transcription endpoint when unavailable, then read the tutor reply with the browser's built-in SpeechSynthesis voice.
 - Optional full-duplex OpenAI Realtime voice remains available when AI_PROVIDER=openai and an OpenAI API key is configured.
 - Writing coach with corrections and explanations in Indonesian.
@@ -20,7 +20,7 @@ A personal 90-day English learning workspace focused on practical communication 
 
 - Node.js 20.19+ (Node 22 or 24 is fine).
 - npm (included with the standard Node.js installer).
-- An OpenRouter API key for the recommended free-first AI tutor and transcription setup. The learning plan, local progress, vocabulary cards, and browser text-to-speech can be explored without a key. Free model availability and quotas are controlled by OpenRouter.
+- An OpenRouter API key for the recommended free-first setup. A Groq API key is optional and enables a second provider fallback. The learning plan, local progress, vocabulary cards, and browser text-to-speech can be explored without an AI key. Free model availability and quotas are controlled by each provider.
 
 ## Run locally on Windows, macOS, or Linux
 
@@ -71,19 +71,24 @@ The Vite development server proxies `/api` requests to the Express backend at `1
 
 ## Environment variables
 
-The default setup uses OpenRouter, so one `OPENROUTER_API_KEY` is used for free text models and speech transcription. Keep all keys in the server-side `.env` file; never use `VITE_*` for secrets.
+The default configuration is `AI_PROVIDER=auto` with `AI_PROVIDER_ORDER=openrouter,groq`. The server tries configured providers in order and moves to the next provider when a request fails. Only providers with an API key are used. To force one provider, set `AI_PROVIDER=openrouter`, `AI_PROVIDER=groq`, or `AI_PROVIDER=openai`.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `AI_PROVIDER` | `openrouter` | Active provider: `openrouter` or optional `openai`. |
-| `OPENROUTER_API_KEY` | empty | OpenRouter key for text tutor and transcription. |
-| `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | OpenRouter-compatible API base URL. |
-| `OPENROUTER_TEXT_MODEL` | `openrouter/free` | Router selects an available free text model. You may set a specific model slug. |
-| `OPENROUTER_STT_MODEL` | `fish-audio/transcribe-2-pro:free` | Free speech-to-text model. |
-| `OPENAI_API_KEY` | empty | Optional OpenAI key. |
+| `AI_PROVIDER` | `auto` | `auto` for ordered fallback, or force `openrouter`, `groq`, or `openai`. |
+| `AI_PROVIDER_ORDER` | `openrouter,groq` | Provider priority when using automatic mode. |
+| `OPENROUTER_API_KEY` | empty | OpenRouter key for free-model text and optional audio transcription. |
+| `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | OpenRouter API base URL. |
+| `OPENROUTER_TEXT_MODEL` | `openrouter/free` | Router chooses an available free text model. |
+| `OPENROUTER_STT_MODEL` | `fish-audio/transcribe-2-pro:free` | OpenRouter transcription model. |
+| `GROQ_API_KEY` | empty | Optional Groq key; enables the secondary text and audio-transcription provider. |
+| `GROQ_BASE_URL` | `https://api.groq.com/openai/v1` | Groq's OpenAI-compatible API base URL. |
+| `GROQ_TEXT_MODEL` | `openai/gpt-oss-20b` | Default Groq chat model; choose a model enabled for your account. |
+| `GROQ_STT_MODEL` | `whisper-large-v3-turbo` | Groq speech-to-text model. |
+| `OPENAI_API_KEY` | empty | Optional OpenAI key; full-duplex Realtime is available only when explicitly selecting OpenAI. |
 | `OPENAI_MODEL` | `gpt-4.1-mini` | Model used when `AI_PROVIDER=openai`. |
 | `OPENAI_TRANSCRIBE_MODEL` | `gpt-4o-mini-transcribe` | Transcription model used when `AI_PROVIDER=openai`. |
-| `OPENAI_REALTIME_MODEL` | `gpt-realtime` | Optional full-duplex Realtime model when OpenAI is selected. |
+| `OPENAI_REALTIME_MODEL` | `gpt-realtime` | Optional full-duplex Realtime model. |
 | `OPENAI_REALTIME_VOICE` | `marin` | Realtime voice. |
 | `PORT` | `8787` | Express API port. |
 | `HOST` | `127.0.0.1` | Bind address. Keep localhost for personal use. |
@@ -93,13 +98,15 @@ The default setup uses OpenRouter, so one `OPENROUTER_API_KEY` is used for free 
 
 ### Free usage notes
 
-- OpenRouter's free model tier is currently limited to 20 requests per minute and 50 free-model requests per day for accounts that have not purchased the required credits. Limits can change; check the current [OpenRouter rate-limit documentation](https://openrouter.ai/docs/api-reference/limits).
-- When browser SpeechRecognition is available, one spoken turn normally uses one free AI request (the tutor response). If the browser fallback uploads audio to OpenRouter, that turn uses an extra free transcription request.
-- Browser speech recognition is preferred when supported. MDN marks SpeechRecognition as limited availability; some browsers process audio through an online recognition service, so it may require internet and send audio to that service. Browser speech playback uses `SpeechSynthesis` and does not consume an AI API request. Voice availability and quality depend on the operating system and installed browser voices.
-- Free model availability, latency, and quality are not guaranteed. If a free model is unavailable, try again later or select another model in `.env`.
-- ChatGPT subscriptions and API billing are separate. OpenRouter usage beyond free model allowances may require credits.
+- OpenRouter free variants are limited to 20 requests per minute and 50 requests per day on accounts that have not purchased at least $10 in credits. Check the [OpenRouter rate-limit documentation](https://openrouter.ai/docs/faq) because limits can change.
+- Groq offers a free tier with per-model request, token, and audio limits. Exact limits are account-specific and visible on the [Groq Limits page](https://console.groq.com/settings/limits). Check the model's current free-tier eligibility before relying on it; do not upgrade to a paid Developer plan if you want to avoid usage charges.
+- Automatic fallback can use OpenRouter first and Groq second. It only falls back to a provider for which you have configured a key. Fallback improves availability but does not create unlimited free usage.
+- When browser SpeechRecognition is available, one spoken turn normally uses one AI chat request. If browser recognition is unavailable, the app uploads audio and tries configured transcription providers in order.
+- Browser speech recognition is not supported in every browser and some implementations process audio through an online service. Browser speech playback uses `SpeechSynthesis` and does not consume an AI API request.
+- Free model availability, latency, quality, and quota are not guaranteed. If all configured providers are rate-limited, wait for the quota reset or use offline study activities.
+- ChatGPT subscriptions and API billing are separate. API usage outside a provider's free allowance can be billed according to that provider's pricing.
 
-To use OpenAI instead, set `AI_PROVIDER=openai` and configure `OPENAI_API_KEY`. This also enables the existing full-duplex Realtime voice endpoint, which is billed according to OpenAI API pricing.
+To use OpenAI instead, set `AI_PROVIDER=openai` and configure `OPENAI_API_KEY`. This enables the optional full-duplex Realtime voice endpoint, which is billed according to OpenAI API pricing.
 
 ## Production build
 
@@ -193,8 +200,9 @@ Express API (Node.js)
   ├── JSON database (lowdb)
   ├── Request validation + rate limiting
   └── OpenAI SDK (server-only key)
+        ├── Provider fallback chain → OpenRouter → Groq → optional OpenAI
         ├── Chat Completions → conversation + writing tutor
-        ├── Audio transcription → OpenRouter free STT model (default)
+        ├── Audio transcription → provider fallback chain
         └── Optional OpenAI Realtime client-secret endpoint
               ↓
         Browser SpeechSynthesis → spoken tutor reply (free default)
