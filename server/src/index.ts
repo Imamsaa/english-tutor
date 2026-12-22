@@ -49,7 +49,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     app: 'English Remote Bootcamp API',
-    version: '2.2.0',
+    version: '2.3.0',
     provider: settings.provider,
     providers: providers.map((item) => item.provider),
     providerMode: process.env.AI_PROVIDER || 'auto',
