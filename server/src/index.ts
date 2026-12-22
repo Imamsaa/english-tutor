@@ -248,14 +248,43 @@ app.post('/api/tutor/chat', async (req, res, next) => {
 app.post('/api/tutor/transcribe', upload.single('audio'), async (req, res, next) => {
   if (!req.file) return res.status(400).json({ error: 'File audio tidak ditemukan.' });
   try {
+    const settings = getAISettings();
+    if (settings.provider === 'openrouter') {
+      // OpenRouter's audio transcription endpoint accepts base64 JSON input_audio,
+      // rather than the multipart upload used by the OpenAI SDK.
+      const rawExtension = path.extname(req.file.originalname || 'speech.webm').slice(1).toLowerCase();
+      const format = ['wav', 'mp3', 'm4a', 'flac', 'ogg', 'webm', 'aac'].includes(rawExtension) ? rawExtension : 'webm';
+      const baseURL = (settings.baseURL || 'https://openrouter.ai/api/v1').replace(/\\/$/, '');
+      const response = await fetch(`${baseURL}/audio/transcriptions`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${settings.apiKey}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': process.env.APP_URL || 'http://localhost:5173',
+          'X-OpenRouter-Title': 'English Remote Bootcamp',
+        },
+        body: JSON.stringify({
+          model: settings.transcriptionModel,
+          input_audio: { data: req.file.buffer.toString('base64'), format },
+        }),
+      });
+      const payload = await response.json().catch(() => ({})) as { text?: string; error?: { message?: string } };
+      if (!response.ok) {
+        const error = new Error(payload.error?.message || 'OpenRouter transcription failed.') as Error & { status?: number };
+        error.status = response.status >= 400 && response.status < 600 ? response.status : 502;
+        throw error;
+      }
+      return res.json({ text: payload.text || '' });
+    }
+
     const client = getOpenAI();
     const audioFile = await toFile(req.file.buffer, req.file.originalname || 'speech.webm', { type: req.file.mimetype || 'audio/webm' });
     const result = await client.audio.transcriptions.create({
       file: audioFile,
-      model: getAISettings().transcriptionModel,
+      model: settings.transcriptionModel,
       prompt: 'Transcribe the learner speaking English. Keep the exact words and punctuation. Do not translate. The topic may include web development, JavaScript, HTML, CSS, APIs, bugs, and remote work.',
     });
-    res.json({ text: result.text });
+    return res.json({ text: result.text });
   } catch (error) { next(error); }
 });
 
