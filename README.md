@@ -37,7 +37,7 @@ Then open <http://localhost:8000>.
 2. Open the repository's **Settings → Pages**.
 3. Under **Build and deployment**, select **Deploy from a branch**.
 4. Select branch **main** and folder **/(root)**, then save.
-5. Open the GitHub Pages URL shown on that settings page.
+5. Open the GitHub Pages URL shown on that settings page. For this repository, the expected address is <https://imamsaa.github.io/english-tutor/> after publication completes.
 
 No Actions workflow, build command, package installation, or environment variables are required. The relative file paths in `index.html` are compatible with a project site such as `https://username.github.io/repository-name/`.
 
