@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: English Remote Bootcamp API
-  version: 2.0.0
+  version: 2.2.0
   description: >-
     API lokal untuk program belajar bahasa Inggris 90 hari, AI tutor teks,
     transkripsi latihan, penilaian writing, dan token singkat untuk percakapan
@@ -160,6 +160,7 @@ paths:
                 properties:
                   reply: { $ref: '#/components/schemas/ChatMessage' }
                   model: { type: string }
+                  provider: { type: string, enum: [openrouter, groq, openai] }
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -229,6 +230,8 @@ paths:
                 type: object
                 properties:
                   text: { type: string }
+                  provider: { type: string, enum: [openrouter, groq, openai] }
+                  model: { type: string }
         '400':
           $ref: '#/components/responses/BadRequest'
   /tutor/writing:
