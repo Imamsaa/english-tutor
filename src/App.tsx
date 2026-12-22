@@ -381,6 +381,10 @@ function ConversationPage({ sessions, profile, health, onSessionsChange, onCreat
     liveChannelRef.current?.close();
     livePeerRef.current?.close();
     liveStreamRef.current?.getTracks().forEach((track) => track.stop());
+    if (recorderRef.current && recorderRef.current.state !== 'inactive') recorderRef.current.stop();
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    setRecording(false);
     liveChannelRef.current = null;
     livePeerRef.current = null;
     liveStreamRef.current = null;
