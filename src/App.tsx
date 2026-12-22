@@ -142,107 +142,154 @@ function RoadmapHome(props: {
   onOpenDay: (day: number) => void;
 }) {
   const { profile, completedCount, studyLogs, firstIncomplete, onOpenDay } = props;
-  const progress = Math.round(completedCount / 90 * 100);
+  const progress = Math.round((completedCount / 90) * 100);
   const allCompleted = completedCount >= 90;
-  const currentLesson = curriculum.find((lesson) => lesson.day === firstIncomplete) || curriculum[89];
   const completed = new Set(studyLogs.filter((log) => log.completed).map((log) => log.day));
-  const weeks = Array.from({ length: 13 }, (_, index) => {
-    const week = index + 1;
-    const days = curriculum.filter((lesson) => lesson.week === week);
-    const done = days.filter((lesson) => completed.has(lesson.day)).length;
-    return { week, days, done, complete: days.length > 0 && done === days.length, current: !allCompleted && days.some((lesson) => lesson.day === firstIncomplete) };
+  const currentLesson = curriculum.find((lesson) => lesson.day === firstIncomplete) || curriculum[89];
+
+  const stages = phaseInfo.map((phase, phaseIndex) => {
+    const weeks = Array.from({ length: 13 }, (_, index) => index + 1)
+      .map((week) => {
+        const days = curriculum.filter((lesson) => lesson.week === week);
+        const done = days.filter((lesson) => completed.has(lesson.day)).length;
+        const current = !allCompleted && days.some((lesson) => lesson.day === firstIncomplete);
+        return {
+          week,
+          days,
+          done,
+          complete: days.length > 0 && done === days.length,
+          current,
+        };
+      })
+      .filter((week) => week.days.length > 0 &&
+        week.days[0].day >= phase.range[0] &&
+        week.days[0].day <= phase.range[1]);
+    const phaseDone = weeks.reduce((sum, week) => sum + week.done, 0);
+    const phaseTotal = weeks.reduce((sum, week) => sum + week.days.length, 0);
+    return { phase, phaseIndex, weeks, phaseDone, phaseTotal };
   });
 
   return <>
-    <div className="roadmap-welcome">
-      <div className="roadmap-welcome-copy">
-        <div className="eyebrow"><Route size={13}/> YOUR PERSONAL ENGLISH LEARNING PATH</div>
-        <h1>One clear path.<br/><span>Build English for real work.</span></h1>
-        <p>Start with the essentials, build real communication skills, then practice the English you need for remote work. Follow one step at a time.</p><div className="roadmap-target-role">YOUR TARGET <strong>{profile?.targetRole || 'Confident everyday and remote-work English'}</strong></div>
-        <div className="roadmap-next-step"><span>NEXT STEP · DAY {String(currentLesson.day).padStart(2, '0')}</span><strong>{currentLesson.title}</strong></div>
-        <div className="roadmap-welcome-actions">
-          <button className="btn primary" onClick={() => onOpenDay(firstIncomplete)}>
-            {allCompleted ? 'Review Day 90' : completedCount === 0 ? 'Start Day 1' : `Continue Day ${firstIncomplete}`} <ArrowRight size={16}/>
-          </button>
-        </div>
+    <section className="pathway-header">
+      <div className="pathway-heading-copy">
+        <div className="eyebrow"><Route size={13}/> YOUR ENGLISH LEARNING PATH</div>
+        <h1>English for Remote Work</h1>
+        <p>A guided path from beginner English to confident communication for a web developer or programmer.</p>
+        <div className="pathway-target"><span>LEARNING GOAL</span><strong>{profile?.targetRole || 'Web Developer / Programmer'}</strong></div>
       </div>
-      <div className="roadmap-progress-card">
-        <div className="roadmap-progress-top"><span>YOUR JOURNEY</span><strong>{progress}%</strong></div>
-        <div className="roadmap-progress-ring" style={{ '--progress': `${progress * 3.6}deg` } as CSSProperties & { '--progress': string }}>
-          <div><strong>{completedCount}<small>/90</small></strong><span>DAYS DONE</span></div>
-        </div>
-        <div className="roadmap-progress-foot"><span><i className="roadmap-dot complete"/> Completed</span><span><i className="roadmap-dot next"/> Next step</span></div>
-      </div>
-    </div>
+      <button className="btn primary pathway-continue" onClick={() => onOpenDay(firstIncomplete)}>
+        {allCompleted ? 'Review final lesson' : completedCount === 0 ? 'Start the roadmap' : `Continue · Day ${firstIncomplete}`}
+        <ArrowRight size={16}/>
+      </button>
+    </section>
 
-    <section className="roadmap-phase-section">
-      <div className="roadmap-section-heading"><div><div className="eyebrow">THE BIG PICTURE</div><h2>Three stages of your journey</h2></div><span>90 DAYS · 13 WEEKS</span></div>
-      <div className="roadmap-phase-grid">
-        {phaseInfo.map((phase, index) => {
-          const phaseDone = studyLogs.filter((log) => log.completed && log.day >= phase.range[0] && log.day <= phase.range[1]).length;
-          const phaseTotal = phase.range[1] - phase.range[0] + 1;
-          const phasePct = Math.round(phaseDone / phaseTotal * 100);
-          const stageTag = index === 0 ? 'BUILD THE BASE' : index === 1 ? 'SPEAK WITH PURPOSE' : 'GET WORK-READY';
-          return <article className={`roadmap-phase-card ${phase.color} ${!allCompleted && firstIncomplete >= phase.range[0] && firstIncomplete <= phase.range[1] ? 'active' : ''}`} key={phase.name}>
-            <div className="roadmap-phase-number">0{index + 1}</div>
-            <div className="roadmap-phase-tag">{stageTag}</div>
-            <h3>{phase.name}</h3>
-            <p>{phase.description}</p>
-            <div className="roadmap-phase-days">DAYS {phase.days}</div>
-            <div className="roadmap-phase-track"><i style={{ width: `${phasePct}%` }}/></div>
-            <div className="roadmap-phase-foot"><span>{phaseDone} of {phaseTotal} days complete</span><strong>{phasePct}%</strong></div>
-          </article>;
+    <section className="pathway-progress" aria-label="Roadmap progress">
+      <div className="pathway-progress-top">
+        <div className="pathway-progress-stat"><strong>{progress}%</strong><span>overall progress</span></div>
+        <div className="pathway-progress-stat"><strong>{completedCount}<small> / 90</small></strong><span>lessons completed</span></div>
+        <div className="pathway-progress-stat"><strong>13</strong><span>weekly topics</span></div>
+        <div className="pathway-progress-stat"><strong>3</strong><span>learning stages</span></div>
+      </div>
+      <div className="pathway-progress-track"><span style={{ width: `${progress}%` }}/></div>
+      <div className="pathway-progress-caption"><span>{completedCount} of 90 daily lessons completed</span><span>{90 - completedCount} remaining</span></div>
+    </section>
+
+    <section className="roadmap-map-section">
+      <div className="roadmap-map-toolbar">
+        <div>
+          <div className="eyebrow">INTERACTIVE ROADMAP</div>
+          <h2>Your learning path</h2>
+          <p>Follow the connected topics from top to bottom. Select any daily node to open its lesson and checklist.</p>
+        </div>
+        <div className="roadmap-map-legend" aria-label="Lesson status legend">
+          <span><i className="legend-dot legend-done"/> Completed</span>
+          <span><i className="legend-dot legend-current"/> Current</span>
+          <span><i className="legend-dot legend-upcoming"/> Upcoming</span>
+        </div>
+      </div>
+
+      <div className="roadmap-map">
+        {stages.map(({ phase, phaseIndex, weeks, phaseDone, phaseTotal }) => {
+          const phasePercent = phaseTotal ? Math.round((phaseDone / phaseTotal) * 100) : 0;
+          const phaseCurrent = weeks.some((week) => week.current);
+          const phaseComplete = phaseDone === phaseTotal;
+          return <section className={`map-stage ${phase.color} ${phaseCurrent ? 'stage-current' : ''} ${phaseComplete ? 'stage-complete' : ''}`} key={phase.name}>
+            <header className="map-stage-heading">
+              <div className="map-stage-node">
+                <span className="map-stage-index">STAGE 0{phaseIndex + 1}</span>
+                <strong>{phase.name}</strong>
+                <small>DAYS {phase.days}</small>
+              </div>
+              <div className="map-stage-info">
+                <p>{phase.description}</p>
+                <div className="map-stage-progress-line"><span style={{ width: `${phasePercent}%` }}/></div>
+                <div className="map-stage-progress-label">
+                  <span>{phaseDone} / {phaseTotal} lessons completed</span>
+                  <strong>{phasePercent}%</strong>
+                </div>
+              </div>
+              <span className="map-stage-state">{phaseComplete ? <><CheckCircle2 size={14}/> Completed</> : phaseCurrent ? <><span className="map-current-pulse"/> In progress</> : 'Not started'}</span>
+            </header>
+
+            <div className="map-week-list">
+              {weeks.map((week) => {
+                const first = week.days[0];
+                const last = week.days[week.days.length - 1];
+                const weekPercent = week.days.length ? Math.round((week.done / week.days.length) * 100) : 0;
+                const state = week.complete ? 'complete' : week.current ? 'current' : 'upcoming';
+                return <article className={`map-week ${state}`} key={week.week}>
+                  <div className="map-week-rail">
+                    <span className="map-week-rail-node">{week.complete ? <Check size={13}/> : String(week.week).padStart(2, '0')}</span>
+                  </div>
+                  <div className="map-week-content">
+                    <div className="map-week-heading">
+                      <div className="map-week-topic-node">
+                        <span>WEEK {String(week.week).padStart(2, '0')} · DAYS {first.day}–{last.day}</span>
+                        <strong>{first.vocabulary}</strong>
+                      </div>
+                      <div className="map-week-summary">
+                        <span className={`map-week-status ${state}`}>{week.complete ? 'Completed' : week.current ? 'Current topic' : 'Upcoming'}</span>
+                        <strong>{week.done}/{week.days.length}</strong>
+                        <small>lessons</small>
+                      </div>
+                    </div>
+                    <p className="map-week-outcome"><Target size={13}/><span>{last.outcome}</span></p>
+                    <div className="map-topic-branches">
+                      {week.days.map((lesson) => {
+                        const isDone = completed.has(lesson.day);
+                        const isCurrent = !allCompleted && lesson.day === firstIncomplete;
+                        const dayState = isDone ? 'done' : isCurrent ? 'current' : 'upcoming';
+                        return <button
+                          type="button"
+                          key={lesson.day}
+                          className={`map-topic-node ${dayState}`}
+                          onClick={() => onOpenDay(lesson.day)}
+                          aria-label={`Open Day ${lesson.day}: ${lesson.title}`}
+                          aria-current={isCurrent ? 'step' : undefined}
+                          title={`Day ${lesson.day}: ${lesson.title}`}
+                        >
+                          <span className="map-topic-topline">
+                            <span className="map-topic-day">DAY {String(lesson.day).padStart(2, '0')}</span>
+                            <span className="map-topic-status">{isDone ? <Check size={13}/> : isCurrent ? <span className="map-current-pulse"/> : <span className="map-topic-empty"/>}</span>
+                          </span>
+                          <strong>{lesson.title}</strong>
+                          <span className="map-topic-action">Open lesson <ArrowRight size={11}/></span>
+                        </button>;
+                      })}
+                    </div>
+                    {(last.day % 7 === 0 || last.day === 90) && <div className="map-week-checkpoint"><Flag size={13}/><span>WEEKLY CHECKPOINT</span><strong>{last.challenge}</strong></div>}
+                    <div className="map-week-progress"><span style={{ width: `${weekPercent}%` }}/></div>
+                  </div>
+                </article>;
+              })}
+            </div>
+          </section>;
         })}
       </div>
     </section>
-
-    <section className="roadmap-route-section">
-      <div className="roadmap-section-heading"><div><div className="eyebrow">YOUR STEP-BY-STEP ROUTE</div><h2>The 90-day roadmap</h2><p>Open any day to see its lesson, expected outcome, and practice checklist.</p></div><div className="roadmap-route-key"><span><i className="complete"/> Done</span><span><i className="current"/> Current</span><span><i className="upcoming"/> Upcoming</span></div></div>
-
-      {phaseInfo.map((phase, phaseIndex) => {
-        const phaseWeeks = weeks.filter((week) => week.days.length && week.days[0].day >= phase.range[0] && week.days[0].day <= phase.range[1]);
-        const phaseDone = studyLogs.filter((log) => log.completed && log.day >= phase.range[0] && log.day <= phase.range[1]).length;
-        const phaseTotal = phase.range[1] - phase.range[0] + 1;
-        return <div className={`roadmap-route-phase ${phase.color}`} key={phase.name}>
-          <div className="roadmap-route-phase-heading">
-            <div className="roadmap-route-phase-index">0{phaseIndex + 1}</div>
-            <div className="roadmap-route-phase-copy"><span>STAGE {phaseIndex + 1} · DAYS {phase.days}</span><h3>{phase.name}</h3><p>{phase.description}</p></div>
-            <div className="roadmap-route-phase-count"><strong>{phaseDone}/{phaseTotal}</strong><span>completed</span></div>
-          </div>
-          <div className="roadmap-week-list">
-            {phaseWeeks.map((week) => {
-              const first = week.days[0];
-              const last = week.days[week.days.length - 1];
-              return <article className={`roadmap-week-card ${week.current ? 'current' : ''} ${week.complete ? 'complete' : ''}`} key={week.week}>
-                <div className="roadmap-week-marker"><span>{week.complete ? <Check size={14}/> : week.current ? <Target size={14}/> : String(week.week).padStart(2, '0')}</span></div>
-                <div className="roadmap-week-content">
-                  <div className="roadmap-week-heading">
-                    <div><span className="roadmap-week-kicker">WEEK {String(week.week).padStart(2, '0')} · DAY {first.day}–{last.day}</span><h4>{first.vocabulary}</h4></div>
-                    <div className="roadmap-week-status">{week.complete ? <><CheckCircle2 size={14}/> Completed</> : week.current ? <><span className="pulse-dot"/> In progress</> : <>{week.done}/{week.days.length} done</>}</div>
-                  </div>
-                  <p className="roadmap-week-goal">{last.outcome}</p>
-                  <div className="roadmap-day-nodes">
-                    {week.days.map((lesson) => {
-                      const isDone = completed.has(lesson.day);
-                      const isCurrent = !allCompleted && lesson.day === firstIncomplete;
-                      return <button type="button" key={lesson.day} className={`roadmap-day-node ${isDone ? 'done' : isCurrent ? 'current' : 'upcoming'}`} onClick={() => onOpenDay(lesson.day)} title={lesson.title}>
-                        <span className="roadmap-day-number">{isDone ? <Check size={13}/> : String(lesson.day).padStart(2, '0')}</span>
-                        <span className="roadmap-day-title">{lesson.title}</span>
-                      </button>;
-                    })}
-                  </div>
-                  {last.day % 7 === 0 || last.day === 90 ? <div className="roadmap-checkpoint"><Flag size={13}/><span>WEEKLY CHECKPOINT</span><strong>{last.challenge}</strong></div> : null}
-                </div>
-              </article>;
-            })}
-          </div>
-        </div>;
-      })}
-    </section>
-    <div className="roadmap-bottom-note"><Sparkles size={17}/><div><strong>Progress, not perfection.</strong><span>Finish the day’s core activities before moving on. You can revisit any completed lesson whenever you need a refresh.</span></div></div>
+    <div className="roadmap-map-note"><Sparkles size={16}/><span><strong>How to use this roadmap:</strong> start with Day 01, complete the four activities in each lesson, then move to the next topic. You can open any node again to review it.</span></div>
   </>;
 }
-
 function StudyPlan({ selectedDay, setSelectedDay, showAllDays, setShowAllDays, studyLogs, onComplete }: { selectedDay: number; setSelectedDay: (day: number) => void; showAllDays: boolean; setShowAllDays: (value: boolean) => void; studyLogs: StudyLog[]; onComplete: (day: number, completed: boolean) => void }) {
   const lesson = curriculum.find((item) => item.day === selectedDay)!;
   const completed = studyLogs.some((log) => log.day === selectedDay && log.completed);
