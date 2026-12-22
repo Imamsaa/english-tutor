@@ -4,8 +4,9 @@ A static, roadmap.sh-inspired English study map for an Indonesian beginner worki
 
 ## What is included
 
-- A dark, roadmap.sh-inspired visual map with **3 stages, 13 weekly topics, and 90 clickable daily lesson nodes**.
-- Charcoal/navy interface, connected topic nodes, blue-grey roadmap lines, and distinct current/completed states.
+- A roadmap.sh-inspired layout with a **dark navigation sidebar** and a spacious, light roadmap canvas.
+- A connected vertical learning path with **3 stages, 13 weekly hubs, and 90 clickable daily lesson nodes** branching to both sides.
+- Yellow topic nodes, curved blue-grey connectors, and distinct current/completed states.
 - A topic detail panel with lesson focus, expected outcome, grammar, vocabulary, a daily checklist, and curated learning references.
 - Status colors for completed, current, and upcoming lessons.
 - Search across all lesson titles, weekly topics, grammar, and outcomes.
