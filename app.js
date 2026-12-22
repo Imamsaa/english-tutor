@@ -146,25 +146,36 @@
         const week = allWeekLessons[0];
         const weekPct = Math.round(done / allWeekLessons.length * 100);
         const status = weekComplete ? "complete" : weekCurrent ? "current" : "todo";
-        const left = weekLessons.filter((_, index) => index % 2 === 0);
-        const right = weekLessons.filter((_, index) => index % 2 === 1);
+
+        // Alternate the hub position and branch balance to create a less mechanical path.
+        const hubPositions = [47, 54, 49, 56, 45, 52, 47, 55, 48, 53, 44, 52, 48];
+        const leftCounts = [4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4];
+        const hubX = hubPositions[(weekNumber - 1) % hubPositions.length];
+        const gap = 10 + (weekNumber % 3) * 2;
+        const leftCount = Math.min(leftCounts[(weekNumber - 1) % leftCounts.length], weekLessons.length);
+        const left = weekLessons.slice(0, leftCount);
+        const right = weekLessons.slice(leftCount);
         const sidePaths = (items, side) => {
-          const count = items.length;
-          const nodeHeight = 45;
-          const gap = 8;
-          const total = count * nodeHeight + Math.max(0, count - 1) * gap;
-          const top = (220 - total) / 2;
+          const nodeHeight = 58;
+          const total = items.length * nodeHeight + Math.max(0, items.length - 1) * gap;
+          const top = (310 - total) / 2;
+          const hub = hubX * 10;
+          const end = side === "left" ? hub - 130 : hub + 130;
           return items.map((_, index) => {
             const y = Math.round(top + nodeHeight / 2 + index * (nodeHeight + gap));
             const curve = side === "left"
-              ? "M 500 110 C 475 110 477 " + y + " 452 " + y
-              : "M 500 110 C 525 110 523 " + y + " 548 " + y;
-            return '<path d="' + curve + '"></path>';
+              ? "M " + hub + " 155 C " + (hub - 62) + " 155 " + (end + 55) + " " + y + " " + end + " " + y
+              : "M " + hub + " 155 C " + (hub + 62) + " 155 " + (end - 55) + " " + y + " " + end + " " + y;
+            return '<path class="branch-path" d="' + curve + '"></path>';
           }).join("");
         };
-        return '<article class="week-flow ' + status + '" data-week="' + weekNumber + '">' +
-          '<svg class="week-connectors" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true">' +
-            sidePaths(left, "left") + sidePaths(right, "right") +
+        const hubRail = '<path class="hub-path" d="M 500 0 C 500 58 ' + (hubX * 10) +
+          ' 68 ' + (hubX * 10) + ' 155 C ' + (hubX * 10) + ' 242 500 252 500 310"></path>';
+
+        return '<article class="week-flow ' + status + '" data-week="' + weekNumber +
+          '" style="--hub-x:' + hubX + '%;--node-gap:' + gap + 'px">' +
+          '<svg class="week-connectors" viewBox="0 0 1000 310" preserveAspectRatio="none" aria-hidden="true">' +
+            hubRail + sidePaths(left, "left") + sidePaths(right, "right") +
           '</svg>' +
           '<div class="week-side left">' + left.map(lessonNode).join("") + '</div>' +
           '<div class="week-core">' +
