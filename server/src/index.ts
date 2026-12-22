@@ -244,7 +244,7 @@ app.post('/api/tutor/chat', async (req, res, next) => {
     session.updatedAt = new Date().toISOString();
     if (session.messages.length === 2 && session.title === 'New conversation') session.title = parsed.data.message.slice(0, 42);
     await persist();
-    res.json({ reply: assistantMessage, model: result.model });
+    res.json({ reply: assistantMessage, model: result.model, provider: result.provider });
   } catch (error) { next(error); }
 });
 
