@@ -54,12 +54,6 @@ const modeOptions = [
   { id: 'small-talk', label: 'Small talk', description: 'Build confidence in informal work chats.' },
 ];
 
-function formatHours(minutes: number) {
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  if (!hours) return `${mins}m`;
-  return mins ? `${hours}h ${mins}m` : `${hours}h`;
-}
 function formatDate(value: string) {
   return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(new Date(value));
 }
@@ -154,9 +148,7 @@ export default function App() {
   }, [studyLogs]);
   const currentLesson = curriculum.find((lesson) => lesson.day === selectedDay) || curriculum[0];
   const completedCount = studyLogs.filter((log) => log.completed).length;
-  const totalMinutes = studyLogs.reduce((sum, log) => sum + log.minutes, 0);
   const dueVocab = getDueWords(vocab);
-  const weekProgress = (week: number) => studyLogs.filter((log) => log.completed && Math.ceil(log.day / 7) === week).length;
 
   const movePage = (target: Page) => { setPage(target); setMobileMenuOpen(false); };
 
@@ -216,7 +208,7 @@ export default function App() {
     <main className="main-area">
       <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" onClick={() => setMobileMenuOpen(true)}><Menu size={20}/></button><div className="breadcrumb"><span>Learning path</span><ChevronRight size={14}/><strong>{pageTitle}</strong></div></div><div className="topbar-right"><span className="today-date">{new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())}</span><div className="topbar-avatar">{(profile?.name || 'E').slice(0, 1).toUpperCase()}</div></div></header>
       <div className="page-content">
-        {page === 'overview' && <RoadmapHome profile={profile} completedCount={completedCount} totalMinutes={totalMinutes} studyLogs={studyLogs} firstIncomplete={firstIncomplete} onOpenDay={(day) => { setSelectedDay(day); movePage('plan'); }}/>} 
+        {page === 'overview' && <RoadmapHome profile={profile} completedCount={completedCount} studyLogs={studyLogs} firstIncomplete={firstIncomplete} onOpenDay={(day) => { setSelectedDay(day); movePage('plan'); }}/>} 
         {page === 'plan' && <StudyPlan selectedDay={selectedDay} setSelectedDay={setSelectedDay} showAllDays={showAllDays} setShowAllDays={setShowAllDays} studyLogs={studyLogs} onComplete={updateDay} onNavigate={movePage} />}
         {page === 'conversation' && <ConversationPage sessions={sessions} profile={profile} health={health} onSessionsChange={setSessions} onCreateSession={createSession} onToast={setToast} />}
         {page === 'vocabulary' && <VocabularyPage items={vocab} onItemsChange={setVocab} onToast={setToast}/>} 
@@ -237,12 +229,11 @@ function PageHeading({ eyebrow, title, description, action }: { eyebrow: string;
 function RoadmapHome(props: {
   profile: Profile | null;
   completedCount: number;
-  totalMinutes: number;
   studyLogs: StudyLog[];
   firstIncomplete: number;
   onOpenDay: (day: number) => void;
 }) {
-  const { profile, completedCount, totalMinutes, studyLogs, firstIncomplete, onOpenDay } = props;
+  const { profile, completedCount, studyLogs, firstIncomplete, onOpenDay } = props;
   const progress = Math.round(completedCount / 90 * 100);
   const allCompleted = completedCount >= 90;
   const currentLesson = curriculum.find((lesson) => lesson.day === firstIncomplete) || curriculum[89];
@@ -265,7 +256,6 @@ function RoadmapHome(props: {
           <button className="btn primary" onClick={() => onOpenDay(firstIncomplete)}>
             {allCompleted ? 'Review Day 90' : completedCount === 0 ? 'Start Day 1' : `Continue Day ${firstIncomplete}`} <ArrowRight size={16}/>
           </button>
-          <span><Clock3 size={14}/> {formatHours(totalMinutes)} studied so far</span>
         </div>
       </div>
       <div className="roadmap-progress-card">
