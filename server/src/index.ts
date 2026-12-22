@@ -249,6 +249,12 @@ app.post('/api/tutor/transcribe', upload.single('audio'), async (req, res, next)
   if (!req.file) return res.status(400).json({ error: 'File audio tidak ditemukan.' });
   try {
     const settings = getAISettings();
+    if (!settings.apiKey) {
+      const variable = settings.provider === 'openrouter' ? 'OPENROUTER_API_KEY' : 'OPENAI_API_KEY';
+      const error = new Error(`${variable} belum diatur. Isi API key di file .env.`) as Error & { status?: number };
+      error.status = 503;
+      throw error;
+    }
     if (settings.provider === 'openrouter') {
       // OpenRouter's audio transcription endpoint accepts base64 JSON input_audio,
       // rather than the multipart upload used by the OpenAI SDK.
