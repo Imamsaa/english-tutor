@@ -49,11 +49,16 @@ A personal 90-day English learning workspace focused on practical communication 
    cp .env.example .env
    ```
 
-4. Add your API key to `.env`:
+4. Add your provider API key to `.env`. For the recommended free-first setup:
 
    ```env
-   OPENAI_API_KEY=sk-your-real-key
+   AI_PROVIDER=auto
+   AI_PROVIDER_ORDER=openrouter,groq
+   OPENROUTER_API_KEY=your-openrouter-key
+   GROQ_API_KEY=your-groq-key
    ```
+
+   You can configure only `OPENROUTER_API_KEY`; Groq is optional. Create keys at [OpenRouter](https://openrouter.ai/keys) and [Groq](https://console.groq.com/keys).
 
 5. Start frontend and backend together:
 
@@ -199,7 +204,7 @@ Browser (React + Vite)
 Express API (Node.js)
   ├── JSON database (lowdb)
   ├── Request validation + rate limiting
-  └── OpenAI SDK (server-only key)
+  └── OpenAI-compatible SDK clients (provider keys stay on server)
         ├── Provider fallback chain → OpenRouter → Groq → optional OpenAI
         ├── Chat Completions → conversation + writing tutor
         ├── Audio transcription → provider fallback chain
