@@ -1,15 +1,26 @@
-# English Remote Bootcamp Pro
+# English Pathway — 90-Day Learning Roadmap
 
-A personal 90-day English learning workspace focused on practical communication for remote work, especially web development and software teams.
+A roadmap-first English learning application for an Indonesian beginner. The main experience is a visual 90-day path: three learning stages, 13 weekly milestones, and 90 clickable daily lessons. Supporting tools (AI conversation, vocabulary review, writing coach, and learning resources) are connected to the daily lesson flow rather than replacing the roadmap.
+
+## Product structure
+
+The application opens on the Learning Roadmap. Use it as the source of truth for what to study next:
+
+1. **Learning Roadmap** — overview of the full 90-day journey, stage progress, weekly milestones, and clickable daily nodes.
+2. **Daily Lesson** — the selected day's goal, language focus, recommended study flow, and a checklist saved separately for each day in the current browser.
+3. **Practice tools** — AI Conversation, Vocabulary Review, and Writing Coach. These are supporting practice spaces that reinforce the lesson you are following.
+4. **Study Resources** — curated external materials for additional listening, pronunciation, and vocabulary input.
 
 ## What is included
 
 - React + Vite + TypeScript frontend.
 - Express + TypeScript API backend.
-- 90-day curriculum in three phases: Foundation, Communication, Professional English.
-- Daily lesson view, progress tracking, study-time logger, and focus timer.
+- Roadmap-first home screen with three stage cards, 13 weekly route cards, 90 day nodes, next-step highlight, and completion status.
+- Three curriculum stages: Foundation (Days 1–28), Communication (Days 29–56), and Professional English (Days 57–90).
+- Daily lesson workspace with lesson goals, grammar focus, vocabulary theme, four learning strands, practice shortcuts, and a completion checklist persisted per day in the browser.
+- Progress tracking across completed days, study minutes, and phase milestones.
 - Vocabulary flashcards with a simplified spaced-repetition schedule.
-- AI conversation coach using a provider-independent OpenAI-compatible adapter. The default automatic route tries OpenRouter first, then Groq when the first provider is unavailable or rate-limited. OpenAI remains an optional premium provider.
+- Supporting AI conversation coach using a provider-independent OpenAI-compatible adapter. The default automatic route tries OpenRouter first, then Groq when the first provider is unavailable or rate-limited. OpenAI remains an optional premium provider.
 - Free-first voice practice: prefer browser SpeechRecognition for voice input (no separate app API request), fall back to OpenRouter's free Fish Audio transcription endpoint when unavailable, then read the tutor reply with the browser's built-in SpeechSynthesis voice.
 - Optional full-duplex OpenAI Realtime voice remains available when AI_PROVIDER=openai and an OpenAI API key is configured.
 - Writing coach with corrections and explanations in Indonesian.
