@@ -9,7 +9,7 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
 import { db, persist, type ChatMessage, type ChatSession, type VocabItem } from './db.js';
-import { buildRealtimeTutorInstructions, createTutorReply, createWritingFeedback, getAISettings, getOpenAI } from './tutor.js';
+import { buildRealtimeTutorInstructions, createTutorReply, createWritingFeedback, getAIProviders, getAISettings, getOpenAI } from './tutor.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8787);
@@ -43,18 +43,21 @@ function appPasswordGuard(req: Request, res: Response, next: NextFunction) {
 }
 
 app.get('/api/health', (_req, res) => {
-  const settings = getAISettings();
-  const isConfigured = Boolean(settings.apiKey);
+  const providers = getAIProviders();
+  const settings = providers[0] || getAISettings();
+  const isConfigured = providers.length > 0;
   res.json({
     ok: true,
     app: 'English Remote Bootcamp API',
-    version: '2.1.0',
+    version: '2.2.0',
     provider: settings.provider,
+    providers: providers.map((item) => item.provider),
+    providerMode: process.env.AI_PROVIDER || 'auto',
     aiConfigured: isConfigured,
     model: settings.model,
     requiresPassword: Boolean(process.env.APP_ACCESS_PASSWORD),
     voiceConfigured: isConfigured,
-    voiceMode: settings.provider === 'openrouter' ? 'turn-based' : 'realtime',
+    voiceMode: settings.provider === 'openai' ? 'realtime' : 'turn-based',
   });
 });
 
@@ -247,51 +250,63 @@ app.post('/api/tutor/chat', async (req, res, next) => {
 
 app.post('/api/tutor/transcribe', upload.single('audio'), async (req, res, next) => {
   if (!req.file) return res.status(400).json({ error: 'File audio tidak ditemukan.' });
-  try {
+  const providers = getAIProviders();
+  if (!providers.length) {
     const settings = getAISettings();
-    if (!settings.apiKey) {
-      const variable = settings.provider === 'openrouter' ? 'OPENROUTER_API_KEY' : 'OPENAI_API_KEY';
-      const error = new Error(`${variable} belum diatur. Isi API key di file .env.`) as Error & { status?: number };
-      error.status = 503;
-      throw error;
-    }
-    if (settings.provider === 'openrouter') {
-      // OpenRouter's audio transcription endpoint accepts base64 JSON input_audio,
-      // rather than the multipart upload used by the OpenAI SDK.
-      const rawExtension = path.extname(req.file.originalname || 'speech.webm').slice(1).toLowerCase();
-      const format = ['wav', 'mp3', 'm4a', 'flac', 'ogg', 'webm', 'aac'].includes(rawExtension) ? rawExtension : 'webm';
-      const baseURL = (settings.baseURL || 'https://openrouter.ai/api/v1').replace(/\\/$/, '');
-      const response = await fetch(`${baseURL}/audio/transcriptions`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${settings.apiKey}`,
-          'Content-Type': 'application/json',
-          'HTTP-Referer': process.env.APP_URL || 'http://localhost:5173',
-          'X-OpenRouter-Title': 'English Remote Bootcamp',
-        },
-        body: JSON.stringify({
-          model: settings.transcriptionModel,
-          input_audio: { data: req.file.buffer.toString('base64'), format },
-        }),
-      });
-      const payload = await response.json().catch(() => ({})) as { text?: string; error?: { message?: string } };
-      if (!response.ok) {
-        const error = new Error(payload.error?.message || 'OpenRouter transcription failed.') as Error & { status?: number };
-        error.status = response.status >= 400 && response.status < 600 ? response.status : 502;
-        throw error;
-      }
-      return res.json({ text: payload.text || '' });
-    }
+    const variable = settings.provider === 'openrouter' ? 'OPENROUTER_API_KEY'
+      : settings.provider === 'groq' ? 'GROQ_API_KEY' : 'OPENAI_API_KEY';
+    return res.status(503).json({ error: `${variable} belum diatur. Isi API key di file .env.` });
+  }
 
-    const client = getOpenAI();
-    const audioFile = await toFile(req.file.buffer, req.file.originalname || 'speech.webm', { type: req.file.mimetype || 'audio/webm' });
-    const result = await client.audio.transcriptions.create({
-      file: audioFile,
-      model: settings.transcriptionModel,
-      prompt: 'Transcribe the learner speaking English. Keep the exact words and punctuation. Do not translate. The topic may include web development, JavaScript, HTML, CSS, APIs, bugs, and remote work.',
-    });
-    return res.json({ text: result.text });
-  } catch (error) { next(error); }
+  const rawExtension = path.extname(req.file.originalname || 'speech.webm').slice(1).toLowerCase();
+  const format = ['wav', 'mp3', 'm4a', 'flac', 'ogg', 'webm', 'aac'].includes(rawExtension) ? rawExtension : 'webm';
+  const errors: string[] = [];
+
+  for (const settings of providers) {
+    try {
+      if (settings.provider === 'openrouter') {
+        // OpenRouter's audio endpoint accepts base64 JSON input_audio.
+        const baseURL = (settings.baseURL || 'https://openrouter.ai/api/v1').replace(/\\/$/, '');
+        const response = await fetch(`${baseURL}/audio/transcriptions`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${settings.apiKey}`,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': process.env.APP_URL || 'http://localhost:5173',
+            'X-OpenRouter-Title': 'English Remote Bootcamp',
+          },
+          body: JSON.stringify({
+            model: settings.transcriptionModel,
+            input_audio: { data: req.file.buffer.toString('base64'), format },
+          }),
+        });
+        const payload = await response.json().catch(() => ({})) as { text?: string; error?: { message?: string } };
+        if (!response.ok) {
+          const error = new Error(payload.error?.message || 'OpenRouter transcription failed.') as Error & { status?: number };
+          error.status = response.status >= 400 && response.status < 600 ? response.status : 502;
+          throw error;
+        }
+        return res.json({ text: payload.text || '', provider: settings.provider, model: settings.transcriptionModel });
+      }
+
+      // Groq and OpenAI use the OpenAI-compatible multipart transcription API.
+      const client = getOpenAI(settings);
+      const audioFile = await toFile(req.file.buffer, req.file.originalname || 'speech.webm', { type: req.file.mimetype || 'audio/webm' });
+      const result = await client.audio.transcriptions.create({
+        file: audioFile,
+        model: settings.transcriptionModel,
+        prompt: 'Transcribe the learner speaking English. Keep the exact words and punctuation. Do not translate. The topic may include web development, JavaScript, HTML, CSS, APIs, bugs, and remote work.',
+      });
+      return res.json({ text: result.text, provider: settings.provider, model: settings.transcriptionModel });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      errors.push(`${settings.provider}: ${message}`);
+    }
+  }
+
+  const error = new Error(`All configured transcription providers failed: ${errors.join(' | ')}`) as Error & { status?: number };
+  error.status = 502;
+  next(error);
 });
 
 app.post('/api/tutor/realtime-token', async (req, res, next) => {
