@@ -35,13 +35,13 @@ type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 type Bootstrap = { profile: Profile; studyLogs: StudyLog[]; vocabDue: number; vocabCount: number; completedDays: number; totalMinutes: number; sessions: Array<{ id: string; title: string; mode: string; updatedAt: string; messageCount: number }>; writingCount: number };
 
 const navItems: Array<{ id: Page; label: string; icon: typeof LayoutDashboard; group: string }> = [
-  { id: 'overview', label: 'Dashboard', icon: LayoutDashboard, group: 'LEARN' },
-  { id: 'plan', label: '90-Day Roadmap', icon: GraduationCap, group: 'LEARN' },
+  { id: 'overview', label: 'Learning Roadmap', icon: GraduationCap, group: 'LEARNING PATH' },
+  { id: 'plan', label: 'Daily Lesson', icon: BookOpen, group: 'LEARNING PATH' },
   { id: 'conversation', label: 'AI Conversation', icon: MessageCircle, group: 'PRACTICE' },
-  { id: 'vocabulary', label: 'Vocabulary Lab', icon: Brain, group: 'PRACTICE' },
+  { id: 'vocabulary', label: 'Vocabulary Review', icon: Brain, group: 'PRACTICE' },
   { id: 'writing', label: 'Writing Coach', icon: FileText, group: 'PRACTICE' },
-  { id: 'resources', label: 'Learning Resources', icon: BookOpen, group: 'LIBRARY' },
-  { id: 'settings', label: 'Settings', icon: Settings, group: 'SYSTEM' },
+  { id: 'resources', label: 'Study Resources', icon: Headphones, group: 'TOOLS' },
+  { id: 'settings', label: 'Settings', icon: Settings, group: 'ACCOUNT' },
 ];
 
 const modeOptions = [
@@ -216,7 +216,7 @@ export default function App() {
     finally { setSaving(false); }
   }
 
-  const pageTitle = navItems.find((item) => item.id === page)?.label || 'Dashboard';
+  const pageTitle = navItems.find((item) => item.id === page)?.label || 'Learning Roadmap';
 
   if (loading && !health) return <div className="app-loading"><div className="brand-mark"><GraduationCap size={26}/></div><LoaderCircle className="spin" size={22}/><span>Preparing your learning space…</span></div>;
   if (loadError && !health) return <div className="center-state"><div className="empty-icon"><Activity/></div><h2>Cannot connect to the learning API</h2><p>{loadError}</p><p className="muted">Start the project with <code>npm run dev</code>.</p></div>;
@@ -224,18 +224,18 @@ export default function App() {
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}>
-      <div className="brand"><div className="brand-mark"><GraduationCap size={22}/></div><div><strong>English<span>Bootcamp</span></strong><small>REMOTE READY · 90 DAYS</small></div><button className="icon-button mobile-close" onClick={() => setMobileMenuOpen(false)}><X size={18}/></button></div>
+      <div className="brand"><div className="brand-mark"><GraduationCap size={22}/></div><div><strong>English<span>Pathway</span></strong><small>YOUR 90-DAY LEARNING MAP</small></div><button className="icon-button mobile-close" onClick={() => setMobileMenuOpen(false)}><X size={18}/></button></div>
       <div className="profile-mini"><div className="avatar">{(profile?.name || 'E').slice(0, 1).toUpperCase()}</div><div className="profile-copy"><strong>{profile?.name || 'English Learner'}</strong><span>{profile?.level || 'A1 Beginner'}</span></div><ChevronDown size={15}/></div>
       <nav className="main-nav">
-        {['LEARN', 'PRACTICE', 'LIBRARY', 'SYSTEM'].map((group) => <div className="nav-group" key={group}><div className="nav-heading">{group}</div>{navItems.filter((item) => item.group === group).map((item) => <button key={item.id} className={`nav-link ${page === item.id ? 'active' : ''}`} onClick={() => movePage(item.id)}><item.icon size={17}/><span>{item.label}</span>{item.id === 'vocabulary' && dueVocab.length > 0 && <em>{dueVocab.length}</em>}</button>)}</div>)}
+        {['LEARNING PATH', 'PRACTICE', 'TOOLS', 'ACCOUNT'].map((group) => <div className="nav-group" key={group}><div className="nav-heading">{group}</div>{navItems.filter((item) => item.group === group).map((item) => <button key={item.id} className={`nav-link ${page === item.id ? 'active' : ''}`} onClick={() => movePage(item.id)}><item.icon size={17}/><span>{item.label}</span>{item.id === 'vocabulary' && dueVocab.length > 0 && <em>{dueVocab.length}</em>}</button>)}</div>)}
       </nav>
-      <div className="sidebar-bottom"><div className="streak-card"><div className="streak-icon"><Flame size={17}/></div><div><strong>{completedCount} / 90 days</strong><span>Learning progress</span></div><div className="streak-line"><div style={{ width: `${completedCount / 90 * 100}%` }}/></div></div><div className="sidebar-footer"><span className="api-dot"/> {health?.aiConfigured ? 'AI tutor connected' : 'AI key not configured'}<button title="Open settings" onClick={() => movePage('settings')}><Settings size={15}/></button></div></div>
+      <div className="sidebar-bottom"><div className="streak-card"><div className="streak-icon"><Flame size={17}/></div><div><strong>{completedCount} / 90 days</strong><span>Roadmap progress</span></div><div className="streak-line"><div style={{ width: `${completedCount / 90 * 100}%` }}/></div></div><div className="sidebar-footer"><span className="api-dot"/> {health?.aiConfigured ? 'AI tutor connected' : 'AI key not configured'}<button title="Open settings" onClick={() => movePage('settings')}><Settings size={15}/></button></div></div>
     </aside>
     {mobileMenuOpen && <button className="mobile-backdrop" aria-label="Close menu" onClick={() => setMobileMenuOpen(false)}/>}
     <main className="main-area">
-      <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" onClick={() => setMobileMenuOpen(true)}><Menu size={20}/></button><div className="breadcrumb"><span>Workspace</span><ChevronRight size={14}/><strong>{pageTitle}</strong></div></div><div className="topbar-right"><span className="today-date">{new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())}</span><div className="topbar-avatar">{(profile?.name || 'E').slice(0, 1).toUpperCase()}</div></div></header>
+      <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" onClick={() => setMobileMenuOpen(true)}><Menu size={20}/></button><div className="breadcrumb"><span>Learning path</span><ChevronRight size={14}/><strong>{pageTitle}</strong></div></div><div className="topbar-right"><span className="today-date">{new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())}</span><div className="topbar-avatar">{(profile?.name || 'E').slice(0, 1).toUpperCase()}</div></div></header>
       <div className="page-content">
-        {page === 'overview' && <Dashboard profile={profile} completedCount={completedCount} totalMinutes={totalMinutes} dueCount={dueVocab.length} writingCount={writingEntries.length} sessions={sessions} studyLogs={studyLogs} currentLesson={curriculum.find((lesson) => lesson.day === firstIncomplete) || curriculum[89]} firstIncomplete={firstIncomplete} onNavigate={movePage} onCreateSession={createSession} onComplete={() => updateDay(firstIncomplete, true)} onSaveMinutes={saveStudyMinutes} timerRunning={timerRunning} setTimerRunning={setTimerRunning} timerSeconds={timerSeconds} setTimerSeconds={setTimerSeconds} timerDuration={timerDuration} setTimerDuration={setTimerDuration} minuteInput={minuteInput} setMinuteInput={setMinuteInput}/>} 
+        {page === 'overview' && <RoadmapHome profile={profile} completedCount={completedCount} totalMinutes={totalMinutes} studyLogs={studyLogs} firstIncomplete={firstIncomplete} onNavigate={movePage} onOpenDay={(day) => { setSelectedDay(day); movePage('plan'); }}/>} 
         {page === 'plan' && <StudyPlan selectedDay={selectedDay} setSelectedDay={setSelectedDay} showAllDays={showAllDays} setShowAllDays={setShowAllDays} studyLogs={studyLogs} onComplete={updateDay} />}
         {page === 'conversation' && <ConversationPage sessions={sessions} profile={profile} health={health} onSessionsChange={setSessions} onCreateSession={createSession} onToast={setToast} />}
         {page === 'vocabulary' && <VocabularyPage items={vocab} onItemsChange={setVocab} onToast={setToast}/>} 
@@ -243,7 +243,7 @@ export default function App() {
         {page === 'resources' && <ResourcesPage onNavigate={movePage}/>} 
         {page === 'settings' && <SettingsPage profile={profile} health={health} onSave={handleSaveProfile} saving={saving} onLogout={() => { sessionStorage.removeItem('erb-app-password'); setAuthenticated(false); setPassword(''); }}/>} 
       </div>
-      <footer className="app-footer"><span>ENGLISH REMOTE BOOTCAMP</span><span>Build confidence through daily practice.</span><span>LOCAL LEARNING DATA</span></footer>
+      <footer className="app-footer"><span>ENGLISH LEARNING ROADMAP</span><span>Follow the path. Practice every day. Track your progress.</span><span>LOCAL LEARNING DATA</span></footer>
     </main>
     {toast && <div className="toast"><Check size={16}/>{toast}<button onClick={() => setToast('')}><X size={14}/></button></div>}
   </div>;
@@ -253,41 +253,114 @@ function PageHeading({ eyebrow, title, description, action }: { eyebrow: string;
   return <div className="page-heading"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>{action && <div className="heading-action">{action}</div>}</div>;
 }
 
-function Dashboard(props: {
-  profile: Profile | null; completedCount: number; totalMinutes: number; dueCount: number; writingCount: number;
-  sessions: Array<{ id: string; title: string; mode: string; updatedAt: string; messageCount?: number; messages?: ChatMessage[] }>; studyLogs: StudyLog[]; currentLesson: DayLesson; firstIncomplete: number;
-  onNavigate: (page: Page) => void; onCreateSession: (mode: string, scenario: string) => Promise<ChatSession | null>;
-  onComplete: () => void; onSaveMinutes: (minutes: number) => void; timerRunning: boolean; setTimerRunning: (value: boolean) => void;
-  timerSeconds: number; setTimerSeconds: (value: number) => void; timerDuration: number; setTimerDuration: (value: number) => void;
-  minuteInput: string; setMinuteInput: (value: string) => void;
+function RoadmapHome(props: {
+  profile: Profile | null;
+  completedCount: number;
+  totalMinutes: number;
+  studyLogs: StudyLog[];
+  firstIncomplete: number;
+  onNavigate: (page: Page) => void;
+  onOpenDay: (day: number) => void;
 }) {
-  const { profile, completedCount, totalMinutes, dueCount, writingCount, sessions, studyLogs, currentLesson } = props;
-  const progress = completedCount / 90 * 100;
-  const [showQuickLog, setShowQuickLog] = useState(false);
-  const lastSeven = Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(); date.setDate(date.getDate() - (6 - index));
-    const total = studyLogs.filter((log) => new Date(log.updatedAt).toDateString() === date.toDateString()).reduce((sum, log) => sum + log.minutes, 0);
-    return { label: new Intl.DateTimeFormat('en', { weekday: 'short' }).format(date), minutes: total };
+  const { profile, completedCount, totalMinutes, studyLogs, firstIncomplete, onOpenDay } = props;
+  const progress = Math.round(completedCount / 90 * 100);
+  const currentLesson = curriculum.find((lesson) => lesson.day === firstIncomplete) || curriculum[89];
+  const completed = new Set(studyLogs.filter((log) => log.completed).map((log) => log.day));
+  const weeks = Array.from({ length: 13 }, (_, index) => {
+    const week = index + 1;
+    const days = curriculum.filter((lesson) => lesson.week === week);
+    const done = days.filter((lesson) => completed.has(lesson.day)).length;
+    return { week, days, done, complete: days.length > 0 && done === days.length, current: days.some((lesson) => lesson.day === firstIncomplete) };
   });
-  const maxMinutes = Math.max(60, ...lastSeven.map((day) => day.minutes));
-  const timerLabel = `${String(Math.floor(props.timerSeconds / 60)).padStart(2, '0')}:${String(props.timerSeconds % 60).padStart(2, '0')}`;
 
   return <>
-    <PageHeading eyebrow="YOUR LEARNING OVERVIEW" title={`${getGreeting()}, ${profile?.name?.split(' ')[0] || 'learner'}.`} description="Small, consistent practice is how your English becomes work-ready." action={<button className="btn subtle" onClick={() => props.onNavigate('plan')}><CalendarIcon/> View learning plan</button>}/>
-    <section className="hero-card"><div className="hero-copy"><div className="hero-kicker"><Sparkles size={14}/> YOUR 90-DAY JOURNEY</div><h2>Build the confidence<br/>to work in English.</h2><p>From your first sentences to a remote-work conversation. One focused day at a time.</p><div className="hero-actions"><button className="btn light" onClick={() => props.onNavigate('plan')}>Continue Day {props.firstIncomplete} <ArrowRight size={16}/></button><button className="btn ghost-light" onClick={() => props.onCreateSession('free', 'A friendly beginner conversation about daily life and coding.')}>Practice with AI <MessageCircle size={15}/></button></div></div><div className="hero-visual"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-illustration"><div className="hero-illustration-top"><span/><span/><span/></div><div className="hero-illustration-screen"><div className="screen-line short"/><div className="screen-line"/><div className="screen-line medium"/><div className="screen-card"><AudioLines size={24}/><span>Speak with confidence</span></div></div></div><div className="floating-chip chip-a"><CheckCheck size={14}/> Daily practice</div><div className="floating-chip chip-b"><Zap size={14}/> Keep growing</div></div></section>
-    <div className="stats-grid"><StatCard icon={<Trophy size={18}/>} label="Days completed" value={`${completedCount} / 90`} sub={`${Math.round(progress)}% of the roadmap`} color="blue"/><StatCard icon={<Clock3 size={18}/>} label="Study time" value={formatHours(totalMinutes)} sub="Logged learning time" color="violet"/><StatCard icon={<Brain size={18}/>} label="Words to review" value={String(dueCount)} sub="Spaced repetition queue" color="amber"/><StatCard icon={<FileText size={18}/>} label="Writing drafts" value={String(writingCount)} sub="Coach feedback saved" color="green"/></div>
-    <div className="dashboard-grid"><div className="column-main"><section className="panel today-panel"><div className="panel-heading"><div><div className="eyebrow">PICK UP WHERE YOU LEFT OFF</div><h3>Today's learning focus</h3></div><span className="day-pill">DAY {currentLesson.day}</span></div><div className="today-body"><div className="lesson-symbol"><GraduationCap size={26}/></div><div className="lesson-main"><div className="lesson-meta">WEEK {currentLesson.week} <span/> {currentLesson.phase}</div><h4>{currentLesson.title}</h4><p>{currentLesson.focus}</p><div className="lesson-detail-row"><span><BookOpen size={14}/> {currentLesson.grammar.split(',')[0]}</span><span><Target size={14}/> {currentLesson.outcome}</span></div><button className="btn primary" onClick={() => props.onNavigate('plan')}>Open today's lesson <ArrowRight size={15}/></button></div></div></section>
-      <section className="panel activity-panel"><div className="panel-heading"><div><div className="eyebrow">CONSISTENCY OVER INTENSITY</div><h3>Study activity</h3></div><span className="muted tiny">Last 7 days</span></div><div className="activity-chart">{lastSeven.map((day) => <div className="chart-day" key={day.label}><div className="chart-bar-wrap"><div className="chart-bar" style={{ height: `${Math.max(day.minutes ? 8 : 3, day.minutes / maxMinutes * 100)}%` }} title={`${day.minutes} minutes`}/></div><span>{day.label}</span></div>)}</div><div className="chart-legend"><span><i/> Study minutes logged</span><strong>{formatHours(totalMinutes)} total</strong></div></section>
-      <section className="panel recent-panel"><div className="panel-heading"><div><div className="eyebrow">KEEP THE MOMENTUM</div><h3>Recent conversations</h3></div><button className="text-button" onClick={() => props.onNavigate('conversation')}>Open tutor <ArrowRight size={14}/></button></div>{sessions.length ? <div className="recent-list">{sessions.slice(0, 3).map((session) => <button key={session.id} className="recent-row" onClick={() => props.onNavigate('conversation')}><span className="recent-icon"><MessageCircle size={16}/></span><span className="recent-info"><strong>{session.title}</strong><small>{modeOptions.find((mode) => mode.id === session.mode)?.label || 'Conversation'} · {session.messageCount ?? session.messages?.length ?? 0} messages</small></span><span className="recent-date">{formatDate(session.updatedAt)}</span><ChevronRight size={15}/></button>)}</div> : <div className="empty-inline"><MessageCircle size={18}/><span>Your conversation history will appear here.</span><button className="text-button" onClick={() => props.onNavigate('conversation')}>Start one <ArrowRight size={13}/></button></div>}</section></div>
-    <div className="column-side"><section className="panel timer-panel"><div className="panel-heading"><div><div className="eyebrow">FOCUS SESSION</div><h3>Study timer</h3></div><span className="timer-status"><i className={props.timerRunning ? 'live' : ''}/>{props.timerRunning ? 'RUNNING' : 'READY'}</span></div><div className="timer-circle"><div className="timer-inner"><strong>{timerLabel}</strong><span>FOCUS TIME</span></div></div><div className="timer-presets">{[15, 25, 45].map((duration) => <button key={duration} className={props.timerDuration === duration ? 'selected' : ''} disabled={props.timerRunning} onClick={() => { props.setTimerDuration(duration); props.setTimerSeconds(duration * 60); }}>{duration} min</button>)}</div><div className="timer-actions"><button className={`btn ${props.timerRunning ? 'danger-light' : 'primary'} full`} onClick={() => { if (props.timerRunning) { props.setTimerRunning(false); props.onSaveMinutes(Math.max(1, Math.floor((props.timerDuration * 60 - props.timerSeconds) / 60))); props.setTimerSeconds(props.timerDuration * 60); } else { if (props.timerSeconds === 0) props.setTimerSeconds(props.timerDuration * 60); props.setTimerRunning(true); } }}>{props.timerRunning ? <><Square size={15}/> Stop & log</> : <><Zap size={15}/> Start focus</>}</button><button className="icon-button timer-reset" title="Reset timer" onClick={() => { props.setTimerRunning(false); props.setTimerSeconds(props.timerDuration * 60); }}><RefreshCw size={15}/></button></div><button className="text-button centered" onClick={() => setShowQuickLog((value) => !value)}>Log time manually <ChevronDown size={14}/></button>{showQuickLog && <form className="quick-log" onSubmit={(event) => { event.preventDefault(); props.onSaveMinutes(Number(props.minuteInput)); setShowQuickLog(false); }}><input type="number" min="1" max="720" value={props.minuteInput} onChange={(event) => props.setMinuteInput(event.target.value)}/><span>minutes</span><button className="btn small primary" type="submit">Save</button></form>}</section>
-      <section className="panel progress-panel"><div className="panel-heading"><div><div className="eyebrow">YOUR MILESTONE</div><h3>90-day progress</h3></div><strong className="progress-percent">{Math.round(progress)}%</strong></div><div className="progress-track"><div style={{ width: `${progress}%` }}/></div><div className="progress-caption"><span>{completedCount} days finished</span><span>90 days</span></div><div className="phase-mini-list">{phaseInfo.map((phase) => <div key={phase.name}><span className={`phase-dot ${phase.color}`}/><span>{phase.name}</span><strong>{studyLogs.filter((log) => log.completed && log.day >= phase.range[0] && log.day <= phase.range[1]).length}/{phase.range[1] - phase.range[0] + 1}</strong></div>)}</div></section>
-      <section className="tip-card"><div className="tip-icon"><Sparkles size={16}/></div><div><strong>Today's reminder</strong><p>Don't wait until your English is perfect. Use the English you already know.</p></div></section></div></div>
-  </>;
-}
+    <div className="roadmap-welcome">
+      <div className="roadmap-welcome-copy">
+        <div className="eyebrow"><Route size={13}/> YOUR PERSONAL ENGLISH LEARNING PATH</div>
+        <h1>One clear path.<br/><span>90 days to confident English.</span></h1>
+        <p>Start with the essentials, build real communication skills, then practice the English you need for remote work. Follow one step at a time.</p>
+        <div className="roadmap-welcome-actions">
+          <button className="btn primary" onClick={() => onOpenDay(firstIncomplete)}>
+            {completedCount === 0 ? 'Start Day 1' : `Continue Day ${firstIncomplete}`} <ArrowRight size={16}/>
+          </button>
+          <span><Clock3 size={14}/> ${formatHours(totalMinutes)} studied so far</span>
+        </div>
+      </div>
+      <div className="roadmap-progress-card">
+        <div className="roadmap-progress-top"><span>YOUR JOURNEY</span><strong>{progress}%</strong></div>
+        <div className="roadmap-progress-ring" style={{ '--progress': `${progress * 3.6}deg` } as React.CSSProperties}>
+          <div><strong>{completedCount}<small>/90</small></strong><span>DAYS DONE</span></div>
+        </div>
+        <div className="roadmap-progress-foot"><span><i className="roadmap-dot complete"/> Completed</span><span><i className="roadmap-dot next"/> Next step</span></div>
+      </div>
+    </div>
 
-function CalendarIcon() { return <Clock3 size={15}/>; }
-function StatCard({ icon, label, value, sub, color }: { icon: ReactNode; label: string; value: string; sub: string; color: string }) {
-  return <div className="stat-card"><div className={`stat-icon ${color}`}>{icon}</div><div className="stat-label">{label}</div><div className="stat-value">{value}</div><div className="stat-sub">{sub}</div></div>;
+    <section className="roadmap-phase-section">
+      <div className="roadmap-section-heading"><div><div className="eyebrow">THE BIG PICTURE</div><h2>Three stages of your journey</h2></div><span>90 DAYS · 13 WEEKS</span></div>
+      <div className="roadmap-phase-grid">
+        {phaseInfo.map((phase, index) => {
+          const phaseDone = studyLogs.filter((log) => log.completed && log.day >= phase.range[0] && log.day <= phase.range[1]).length;
+          const phaseTotal = phase.range[1] - phase.range[0] + 1;
+          const phasePct = Math.round(phaseDone / phaseTotal * 100);
+          const stageTag = index === 0 ? 'BUILD THE BASE' : index === 1 ? 'SPEAK WITH PURPOSE' : 'GET WORK-READY';
+          return <article className={`roadmap-phase-card ${phase.color} ${firstIncomplete >= phase.range[0] && firstIncomplete <= phase.range[1] ? 'active' : ''}`} key={phase.name}>
+            <div className="roadmap-phase-number">0{index + 1}</div>
+            <div className="roadmap-phase-tag">{stageTag}</div>
+            <h3>{phase.name}</h3>
+            <p>{phase.description}</p>
+            <div className="roadmap-phase-days">DAYS {phase.days}</div>
+            <div className="roadmap-phase-track"><i style={{ width: `${phasePct}%` }}/></div>
+            <div className="roadmap-phase-foot"><span>{phaseDone} of {phaseTotal} days complete</span><strong>{phasePct}%</strong></div>
+          </article>;
+        })}
+      </div>
+    </section>
+
+    <section className="roadmap-route-section">
+      <div className="roadmap-section-heading"><div><div className="eyebrow">YOUR STEP-BY-STEP ROUTE</div><h2>The 90-day roadmap</h2><p>Open any day to see its lesson, expected outcome, and practice checklist.</p></div><div className="roadmap-route-key"><span><i className="complete"/> Done</span><span><i className="current"/> Current</span><span><i className="upcoming"/> Upcoming</span></div></div>
+
+      {phaseInfo.map((phase, phaseIndex) => {
+        const phaseWeeks = weeks.filter((week) => week.days.length && week.days[0].day >= phase.range[0] && week.days[0].day <= phase.range[1]);
+        const phaseDone = studyLogs.filter((log) => log.completed && log.day >= phase.range[0] && log.day <= phase.range[1]).length;
+        const phaseTotal = phase.range[1] - phase.range[0] + 1;
+        return <div className={`roadmap-route-phase ${phase.color}`} key={phase.name}>
+          <div className="roadmap-route-phase-heading">
+            <div className="roadmap-route-phase-index">0{phaseIndex + 1}</div>
+            <div className="roadmap-route-phase-copy"><span>STAGE {phaseIndex + 1} · DAYS {phase.days}</span><h3>{phase.name}</h3><p>{phase.description}</p></div>
+            <div className="roadmap-route-phase-count"><strong>{phaseDone}/{phaseTotal}</strong><span>completed</span></div>
+          </div>
+          <div className="roadmap-week-list">
+            {phaseWeeks.map((week) => {
+              const first = week.days[0];
+              const last = week.days[week.days.length - 1];
+              return <article className={`roadmap-week-card ${week.current ? 'current' : ''} ${week.complete ? 'complete' : ''}`} key={week.week}>
+                <div className="roadmap-week-marker"><span>{week.complete ? <Check size={14}/> : week.current ? <Target size={14}/> : String(week.week).padStart(2, '0')}</span></div>
+                <div className="roadmap-week-content">
+                  <div className="roadmap-week-heading">
+                    <div><span className="roadmap-week-kicker">WEEK {String(week.week).padStart(2, '0')} · DAY {first.day}–{last.day}</span><h4>{first.vocabulary}</h4></div>
+                    <div className="roadmap-week-status">{week.complete ? <><CheckCircle2 size={14}/> Completed</> : week.current ? <><span className="pulse-dot"/> In progress</> : <>{week.done}/{week.days.length} done</>}</div>
+                  </div>
+                  <p className="roadmap-week-goal">{last.outcome}</p>
+                  <div className="roadmap-day-nodes">
+                    {week.days.map((lesson) => {
+                      const isDone = completed.has(lesson.day);
+                      const isCurrent = lesson.day === firstIncomplete;
+                      return <button type="button" key={lesson.day} className={`roadmap-day-node ${isDone ? 'done' : isCurrent ? 'current' : 'upcoming'}`} onClick={() => onOpenDay(lesson.day)} title={lesson.title}>
+                        <span className="roadmap-day-number">{isDone ? <Check size={13}/> : String(lesson.day).padStart(2, '0')}</span>
+                        <span className="roadmap-day-title">{lesson.title}</span>
+                      </button>;
+                    })}
+                  </div>
+                  {last.day % 7 === 0 || last.day === 90 ? <div className="roadmap-checkpoint"><Flag size={13}/><span>WEEKLY CHECKPOINT</span><strong>{last.challenge}</strong></div> : null}
+                </div>
+              </article>;
+            })}
+          </div>
+        </div>;
+      })}
+    </section>
+    <div className="roadmap-bottom-note"><Sparkles size={17}/><div><strong>Progress, not perfection.</strong><span>Finish the day’s core activities before moving on. You can revisit any completed lesson whenever you need a refresh.</span></div></div>
+  </>;
 }
 
 function StudyPlan({ selectedDay, setSelectedDay, showAllDays, setShowAllDays, studyLogs, onComplete }: { selectedDay: number; setSelectedDay: (day: number) => void; showAllDays: boolean; setShowAllDays: (value: boolean) => void; studyLogs: StudyLog[]; onComplete: (day: number, completed: boolean) => void }) {
@@ -298,8 +371,7 @@ function StudyPlan({ selectedDay, setSelectedDay, showAllDays, setShowAllDays, s
   const dayLogs = new Map(studyLogs.map((log) => [log.day, log]));
   const select = (day: number) => { setSelectedDay(day); setCheckedTasks([]); setActiveTab('lesson'); };
   return <>
-    <PageHeading eyebrow="YOUR PERSONAL CURRICULUM" title="90-day learning roadmap" description="A structured path from beginner foundations to practical remote-work English." action={<div className="roadmap-stat"><strong>{studyLogs.filter((log) => log.completed).length}/90</strong><span>days completed</span></div>}/>
-    <div className="phase-overview">{phaseInfo.map((phase) => <div className="phase-card" key={phase.name}><div className={`phase-marker ${phase.color}`}/><div className="phase-card-body"><div className="phase-card-top"><strong>{phase.name}</strong><span>DAY {phase.days}</span></div><p>{phase.description}</p><div className="phase-progress"><div><i style={{ width: `${studyLogs.filter((log) => log.completed && log.day >= phase.range[0] && log.day <= phase.range[1]).length / (phase.range[1] - phase.range[0] + 1) * 100}%` }}/></div><small>{studyLogs.filter((log) => log.completed && log.day >= phase.range[0] && log.day <= phase.range[1]).length} completed</small></div></div></div>)}</div>
+    <PageHeading eyebrow={`ROADMAP · DAY ${String(lesson.day).padStart(2, '0')}`} title={lesson.title} description="Your daily lesson workspace. Learn the pattern, practice it in context, and mark the day complete when you can use it." action={<div className="roadmap-stat"><strong>{studyLogs.filter((log) => log.completed).length}/90</strong><span>days completed</span></div>}/>
     <div className="plan-layout"><section className="panel day-picker-panel"><div className="panel-heading"><div><div className="eyebrow">PICK A DAY</div><h3>Daily lessons</h3></div><button className="icon-button" title={showAllDays ? 'Show current phase' : 'Show all days'} onClick={() => setShowAllDays(!showAllDays)}><MoreHorizontal size={18}/></button></div><div className="day-grid">{curriculum.filter((item) => showAllDays || item.phase === lesson.phase).map((item) => { const done = dayLogs.get(item.day)?.completed; return <button key={item.day} className={`day-cell ${selectedDay === item.day ? 'selected' : ''} ${done ? 'done' : ''}`} onClick={() => select(item.day)}><span>{String(item.day).padStart(2, '0')}</span>{done ? <Check size={11}/> : <i/>}</button>; })}</div><div className="day-legend"><span><i className="selected-dot"/> Selected</span><span><i className="done-dot"/> Completed</span><span><i className="pending-dot"/> Pending</span></div></section>
     <section className="panel lesson-panel"><div className="lesson-panel-top"><div><div className="eyebrow">DAY {String(lesson.day).padStart(2, '0')} · WEEK {lesson.week}</div><span className={`phase-label ${lesson.phase === 'Foundation' ? 'blue' : lesson.phase === 'Communication' ? 'violet' : 'amber'}`}>{lesson.phase}</span></div><div className="lesson-pager"><button className="icon-button" disabled={selectedDay === 1} onClick={() => select(Math.max(1, selectedDay - 1))}><ChevronLeft size={17}/></button><button className="icon-button" disabled={selectedDay === 90} onClick={() => select(Math.min(90, selectedDay + 1))}><ChevronRight size={17}/></button></div></div><h2>{lesson.title}</h2><p className="lesson-intro">{lesson.focus}</p><div className="lesson-tabs"><button className={activeTab === 'lesson' ? 'active' : ''} onClick={() => setActiveTab('lesson')}>Lesson brief</button><button className={activeTab === 'practice' ? 'active' : ''} onClick={() => setActiveTab('practice')}>Practice checklist</button></div>{activeTab === 'lesson' ? <div className="lesson-detail"><div className="detail-tile"><span><BookOpen size={15}/> Grammar & language</span><p>{lesson.grammar}</p></div><div className="detail-tile"><span><Brain size={15}/> Vocabulary theme</span><p>{lesson.vocabulary}</p></div><div className="outcome-box"><div className="outcome-icon"><Target size={17}/></div><div><strong>By the end of today</strong><p>{lesson.outcome}</p></div></div><div className="lesson-task-list"><strong>Recommended study flow</strong>{['Vocabulary + grammar review · 45 min','Listening or reading input · 45 min','Speaking / shadowing · 45 min','Writing + fluency practice · 45 min'].map((task) => <div key={task}><Check size={14}/>{task}</div>)}</div><div className="lesson-bottom-actions"><button className="btn outline" onClick={() => setActiveTab('practice')}>Open checklist <ArrowRight size={15}/></button><button className={`btn ${completed ? 'success' : 'primary'}`} onClick={() => onComplete(selectedDay, !completed)}>{completed ? <><Check size={15}/> Completed</> : <>Mark day complete <CheckCheck size={15}/></>}</button></div></div> : <div className="checklist-view"><p>Tick off each activity as you complete it. Your checklist resets when you switch days; day completion is saved to your learning history.</p>{lesson.tasks.map((task, index) => <label className={`check-task ${checkedTasks.includes(task) ? 'checked' : ''}`} key={task}><input type="checkbox" checked={checkedTasks.includes(task)} onChange={(event) => setCheckedTasks((items) => event.target.checked ? [...items, task] : items.filter((item) => item !== task))}/><span className="custom-check"><Check size={12}/></span><span><strong>Activity {index + 1}</strong><small>{task}</small></span></label>)}<div className="challenge-box"><Sparkles size={17}/><div><strong>Daily speaking challenge</strong><p>{lesson.challenge}</p></div></div><button className="btn primary full" onClick={() => onComplete(selectedDay, true)} disabled={checkedTasks.length < 2}>Finish this day <CheckCheck size={15}/></button></div>}</section></div>
   </>;
