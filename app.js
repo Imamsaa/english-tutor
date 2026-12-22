@@ -14,10 +14,19 @@
   const CHECKLIST_KEY = "english-roadmap-checklists";
   const SELECTED_KEY = "english-roadmap-selected-day-v1";
 
+  function readSelectedDay() {
+    try {
+      const value = Number(localStorage.getItem(SELECTED_KEY));
+      return Number.isInteger(value) && value >= 1 && value <= 90 ? value : 1;
+    } catch {
+      return 1;
+    }
+  }
+
   const state = {
     progress: readJSON(PROGRESS_KEY, []),
     checklist: readJSON(CHECKLIST_KEY, {}),
-    selectedDay: Number(localStorage.getItem(SELECTED_KEY)) || 1,
+    selectedDay: readSelectedDay(),
     search: "",
     showResources: false,
   };
@@ -388,9 +397,6 @@
       renderMap();
       renderDetail(1);
       showToast("All progress has been reset.");
-    }
-    if (action === "close-detail") {
-      document.getElementById("detail-column").classList.remove("detail-open");
     }
   });
 
