@@ -167,11 +167,12 @@ paths:
       operationId: createRealtimeToken
       summary: Create a short-lived Realtime API client secret
       description: >-
-        The backend authenticates with OPENAI_API_KEY and returns only the
-        ephemeral client secret. The browser uses that short-lived value to
-        establish WebRTC with OpenAI at /v1/realtime/calls. Never expose the
-        standard API key to the browser. The configured default lifetime is
-        600 seconds for starting a new session.
+        Optional premium mode only. This endpoint is enabled when AI_PROVIDER=openai
+        and OPENAI_API_KEY is configured. The backend returns only a short-lived
+        ephemeral client secret. The browser uses that value to establish WebRTC
+        with OpenAI at /v1/realtime/calls. The standard API key never reaches the
+        browser. The default lifetime is 600 seconds. The default OpenRouter
+        free-first setup uses turn-based transcription plus browser speech synthesis.
       requestBody:
         required: true
         content:
@@ -195,6 +196,8 @@ paths:
                   model: { type: string, example: gpt-realtime-2.1 }
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: Realtime mode requires AI_PROVIDER=openai and an OpenAI API key
         '503':
           description: API key is not configured
   /tutor/transcribe:
