@@ -4,7 +4,7 @@ import {
   BriefcaseBusiness, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
   Clock3, Code2, Download, ExternalLink, FileText, Flame, GraduationCap, Headphones,
   Keyboard, LayoutDashboard, LoaderCircle, LockKeyhole, LogOut, Menu, MessageCircle,
-  Mic, MicOff, MoreHorizontal, Plus, RefreshCw, Send, Settings, Sparkles, Square,
+  Mic, MicOff, MoreHorizontal, Plus, RefreshCw, Send, Settings, Sparkles, Square, Route, Flag, CheckCircle2,
   Target, Trash2, Trophy, Volume2, WandSparkles, X, Zap, Phone, PhoneOff,
 } from 'lucide-react';
 import { api, ApiError, jsonBody } from './lib/api';
@@ -278,12 +278,12 @@ function RoadmapHome(props: {
       <div className="roadmap-welcome-copy">
         <div className="eyebrow"><Route size={13}/> YOUR PERSONAL ENGLISH LEARNING PATH</div>
         <h1>One clear path.<br/><span>90 days to confident English.</span></h1>
-        <p>Start with the essentials, build real communication skills, then practice the English you need for remote work. Follow one step at a time.</p>
+        <p>Start with the essentials, build real communication skills, then practice the English you need for remote work. Follow one step at a time.</p><div className="roadmap-target-role">YOUR TARGET <strong>{profile?.targetRole || 'Confident everyday and remote-work English'}</strong></div>
         <div className="roadmap-welcome-actions">
           <button className="btn primary" onClick={() => onOpenDay(firstIncomplete)}>
             {completedCount === 0 ? 'Start Day 1' : `Continue Day ${firstIncomplete}`} <ArrowRight size={16}/>
           </button>
-          <span><Clock3 size={14}/> ${formatHours(totalMinutes)} studied so far</span>
+          <span><Clock3 size={14}/> {formatHours(totalMinutes)} studied so far</span>
         </div>
       </div>
       <div className="roadmap-progress-card">
