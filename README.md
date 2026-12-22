@@ -9,8 +9,9 @@ A personal 90-day English learning workspace focused on practical communication 
 - 90-day curriculum in three phases: Foundation, Communication, Professional English.
 - Daily lesson view, progress tracking, study-time logger, and focus timer.
 - Vocabulary flashcards with a simplified spaced-repetition schedule.
-- AI conversation coach using the OpenAI Responses API, with role-play modes for free conversation, daily stand-up, job interview, client call, code review, async update, and small talk.
-- Voice practice: microphone dictation using speech transcription, plus full-duplex realtime voice conversations over WebRTC with a short-lived ephemeral token. The tutor speaks back naturally; the main API key never reaches the browser.
+- AI conversation coach using an OpenAI-compatible Chat Completions adapter. OpenRouter is the free-first default; OpenAI is optional.
+- Free-first voice practice: record a speaking turn, transcribe it through OpenRouter's free Fish Audio transcription model, send the transcript to the tutor, and read the tutor reply with the browser's built-in SpeechSynthesis voice.
+- Optional full-duplex OpenAI Realtime voice remains available when AI_PROVIDER=openai and an OpenAI API key is configured.
 - Writing coach with corrections and explanations in Indonesian.
 - Local JSON persistence for profile, progress, vocabulary, chat history, and writing feedback.
 - Optional application password, tutor rate limiting, upload size limits, and server-side API key handling.
@@ -19,14 +20,14 @@ A personal 90-day English learning workspace focused on practical communication 
 
 - Node.js 20.19+ (Node 22 or 24 is fine).
 - npm (included with the standard Node.js installer).
-- An OpenAI API key for AI and voice functions. The learning plan, local progress, and vocabulary cards can be explored without a key.
+- An OpenRouter API key for the recommended free-first AI tutor and transcription setup. The learning plan, local progress, vocabulary cards, and browser text-to-speech can be explored without a key. Free model availability and quotas are controlled by OpenRouter.
 
 ## Run locally on Windows, macOS, or Linux
 
 1. Extract the ZIP and open a terminal in the project folder.
 2. Install dependencies:
 
-   **Windows PowerShell:** use `npm install` if it works. If PowerShell blocks `npm.ps1` with an Execution Policy error, use `npm.cmd install` instead. They run the same npm CLI; `npm.cmd` is a Windows command-wrapper workaround, not another package manager.
+   **Windows PowerShell:** use `npm install` normally. Only if PowerShell blocks `npm.ps1` with an Execution Policy error, use `npm.cmd install` instead. They run the same npm CLI; `npm.cmd` is only a Windows command-wrapper workaround.
 
    **Command Prompt (CMD), Git Bash, macOS, or Linux:**
 
@@ -56,7 +57,7 @@ A personal 90-day English learning workspace focused on practical communication 
 
 5. Start frontend and backend together:
 
-   **Windows PowerShell:** use `npm run dev` if it works; if PowerShell blocks `npm.ps1`, use `npm.cmd run dev`.
+   **Windows PowerShell:** use `npm run dev` normally; if PowerShell blocks `npm.ps1`, use `npm.cmd run dev`.
 
    **CMD, Git Bash, macOS, or Linux:**
 
@@ -70,19 +71,35 @@ The Vite development server proxies `/api` requests to the Express backend at `1
 
 ## Environment variables
 
+The default setup uses OpenRouter, so one `OPENROUTER_API_KEY` is used for free text models and speech transcription. Keep all keys in the server-side `.env` file; never use `VITE_*` for secrets.
+
 | Variable | Default | Purpose |
 |---|---|---|
-| `OPENAI_API_KEY` | empty | Server-only API key. Never put this in a `VITE_*` variable. |
-| `OPENAI_MODEL` | `gpt-6-luna` | Model used for tutor and writing feedback. Change to a model enabled in your OpenAI API project. |
-| `OPENAI_TRANSCRIBE_MODEL` | `gpt-transcribe` | Model used to transcribe recorded practice audio. |
-| `OPENAI_REALTIME_MODEL` | `gpt-realtime-2.1` | Realtime speech-to-speech model. |
-| `OPENAI_REALTIME_VOICE` | `marin` | AI voice used in live conversations. |
+| `AI_PROVIDER` | `openrouter` | Active provider: `openrouter` or optional `openai`. |
+| `OPENROUTER_API_KEY` | empty | OpenRouter key for text tutor and transcription. |
+| `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | OpenRouter-compatible API base URL. |
+| `OPENROUTER_TEXT_MODEL` | `openrouter/free` | Router selects an available free text model. You may set a specific model slug. |
+| `OPENROUTER_STT_MODEL` | `fish-audio/transcribe-2-pro:free` | Free speech-to-text model. |
+| `OPENAI_API_KEY` | empty | Optional OpenAI key. |
+| `OPENAI_MODEL` | `gpt-4.1-mini` | Model used when `AI_PROVIDER=openai`. |
+| `OPENAI_TRANSCRIBE_MODEL` | `gpt-4o-mini-transcribe` | Transcription model used when `AI_PROVIDER=openai`. |
+| `OPENAI_REALTIME_MODEL` | `gpt-realtime` | Optional full-duplex Realtime model when OpenAI is selected. |
+| `OPENAI_REALTIME_VOICE` | `marin` | Realtime voice. |
 | `PORT` | `8787` | Express API port. |
 | `HOST` | `127.0.0.1` | Bind address. Keep localhost for personal use. |
+| `APP_URL` | `http://localhost:5173` | Optional OpenRouter application attribution header. |
 | `APP_ACCESS_PASSWORD` | empty | Optional password gate for API routes and app workspace. |
 | `MAX_AUDIO_MB` | `20` | Maximum microphone upload size in MB. |
 
-If a model is unavailable for your API project, change its environment variable to a model your project can use. ChatGPT subscriptions and API billing are separate; API requests are billed to the OpenAI API account.
+### Free usage notes
+
+- OpenRouter's free model tier is currently limited to 20 requests per minute and 50 free-model requests per day for accounts that have not purchased the required credits. Limits can change; check the current [OpenRouter rate-limit documentation](https://openrouter.ai/docs/api-reference/limits).
+- A voice turn in the app usually uses two free requests: one transcription request and one tutor response. Therefore, the free daily request limit can be reached sooner when practicing by voice.
+- Browser speech playback uses the device/browser's `SpeechSynthesis` API and does not consume an AI API request. Voice availability and quality depend on the operating system and installed browser voices.
+- Free model availability, latency, and quality are not guaranteed. If a free model is unavailable, try again later or select another model in `.env`.
+- ChatGPT subscriptions and API billing are separate. OpenRouter usage beyond free model allowances may require credits.
+
+To use OpenAI instead, set `AI_PROVIDER=openai` and configure `OPENAI_API_KEY`. This also enables the existing full-duplex Realtime voice endpoint, which is billed according to OpenAI API pricing.
 
 ## Production build
 
@@ -154,7 +171,7 @@ To restore a backup, stop the server, preserve a copy of the current `server/dat
 
 ## Security notes
 
-- The OpenAI API key is read only by the Express server. It is never included in the browser bundle or sent to the frontend.
+- The selected provider API key (OpenRouter or OpenAI) is read only by the Express server. It is never included in the browser bundle or sent to the frontend.
 - The default host is `127.0.0.1`; the app is intended for personal local use.
 - Set a long `APP_ACCESS_PASSWORD` before binding the app to a LAN or public interface. Do not expose an unauthenticated personal tutor API to the public internet.
 - `APP_ACCESS_PASSWORD` is a simple personal-app gate, not a complete multi-user identity system. For a public deployment, add proper authentication, HTTPS, per-user data isolation, stronger abuse controls, and persistent database storage.
@@ -176,16 +193,16 @@ Express API (Node.js)
   ├── JSON database (lowdb)
   ├── Request validation + rate limiting
   └── OpenAI SDK (server-only key)
-        ├── Responses API → conversation + writing tutor
-        ├── Audio transcription → speech-to-text
-        └── Realtime client-secret endpoint → ephemeral token
+        ├── Chat Completions → conversation + writing tutor
+        ├── Audio transcription → OpenRouter free STT model (default)
+        └── Optional OpenAI Realtime client-secret endpoint
               ↓
-        Browser WebRTC → OpenAI Realtime API (live speech-to-speech)
+        Browser SpeechSynthesis → spoken tutor reply (free default)
 ```
 
 ## References
 
-- OpenAI API quickstart: <https://platform.openai.com/docs/overview>
-- Responses API migration guide: <https://developers.openai.com/api/docs/guides/migrate-to-responses>
-- Speech-to-text guide: <https://developers.openai.com/api/docs/guides/speech-to-text>
-- Realtime API guide: <https://developers.openai.com/api/docs/guides/realtime>
+- OpenRouter quickstart: <https://openrouter.ai/docs/quickstart>
+- OpenRouter rate limits: <https://openrouter.ai/docs/api-reference/limits>
+- OpenRouter speech-to-text and text-to-speech announcement: <https://openrouter.ai/blog/announcements/announcing-audio-apis/>
+- OpenAI Realtime API guide (optional premium mode): <https://developers.openai.com/api/docs/guides/realtime>
