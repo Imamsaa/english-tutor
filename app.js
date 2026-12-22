@@ -435,6 +435,5 @@
   });
 
   renderMap();
-  renderDetail(getFirstIncomplete());
   renderResources();
 })();
